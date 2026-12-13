@@ -273,6 +273,11 @@ def write_feed(st, path="docs/feed.xml"):
 # ---------------- main ----------------
 def main():
     st = load()
+    cover = os.environ.get("PODCAST_COVER_URL", "").strip()
+    if cover and cover != st.get("cover_url"):
+        st["cover_url"] = cover
+        save(st)
+        log(f"[podcast] cover set to {cover}")
     athens = datetime.now(ZoneInfo("Europe/Athens"))
     day = athens.strftime("%Y-%m-%d")
     if any(e["date"] == day for e in st["episodes"]) and os.environ.get("FORCE") != "true":
