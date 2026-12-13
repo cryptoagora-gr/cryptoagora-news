@@ -26,6 +26,28 @@
    "wp_link": "https://cryptoagora.gr/hylo-amoivi-10-ston-chaker-gia-tin-epistrofi-ton-9-86-ekat-dolarion/",
    "cover_v": 2,
    "topic": "security"
+  },
+  {
+   "date": "2026-12-13T19:42+00:00",
+   "source_url": "https://cryptoslate.com/lnd-moves-closer-to-letting-bitcoin-merchants-reuse-one-lightning-qr-code-at-checkout/",
+   "original_title": "LND moves closer to letting Bitcoin merchants reuse one Lightning QR code at checkout",
+   "wp_id": 608,
+   "wp_link": "https://cryptoagora.gr/bitcoin-lightning-to-lnd-fernei-ta-epanachrisimopoioumena-qr-codes-gia/",
+   "cover_v": 2,
+   "seo": true,
+   "focus_keyword": "Bitcoin Lightning",
+   "topic": "bitcoin"
+  },
+  {
+   "date": "2026-12-13T19:42+00:00",
+   "source_url": "https://cryptopotato.com/why-goldman-sachs-quietly-pulled-the-plug-on-its-bitcoin-etf-just-before-launch/",
+   "original_title": "Why Goldman Sachs Quietly Pulled the Plug on Its Bitcoin ETF Just Before Launch",
+   "wp_id": 610,
+   "wp_link": "https://cryptoagora.gr/goldman-sachs-akyrose-to-bitcoin-etf-ligo-prin-tin-premiera-tou/",
+   "cover_v": 2,
+   "seo": true,
+   "focus_keyword": "Bitcoin ETF",
+   "topic": "bitcoin"
   }
  ],
  "skipped": [
