@@ -181,8 +181,9 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
 
 # ---------------- render ----------------
-def ffmpeg(args):
-    r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error"] + args, capture_output=True, text=True)
+def ffmpeg(args, timeout=600):
+    r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error"] + args, capture_output=True, text=True,
+                       timeout=timeout)
     if r.returncode != 0:
         raise RuntimeError("ffmpeg: " + r.stderr[-600:])
 
@@ -195,17 +196,22 @@ def concat_list(path, slides):
 
 
 def render(slides, audio, ass, out, size, wave_box, extra_audio_args=()):
+    """Two passes keep memory flat: 1) slideshow at 25 fps, 2) waveform + subtitles + audio."""
     lst = out + ".txt"
     concat_list(lst, slides)
     W, H = size
     wx, wy, ww, wh = wave_box
-    fc = (f"[0:v]fps=25,scale={W}:{H},format=yuv420p[bg];"
-          f"[1:a]aformat=channel_layouts=mono,showwaves=s={ww}x{wh}:mode=cline:colors=0xB8862F:rate=25[wv];"
-          f"[bg][wv]overlay={wx}:{wy}:format=auto,subtitles={ass}:fontsdir={FONT_DIR}[v]")
-    ffmpeg(["-f", "concat", "-safe", "0", "-i", lst, *extra_audio_args, "-i", audio, "-filter_complex", fc,
-            "-map", "[v]", "-map", "1:a", "-c:v", "libx264", "-preset", "veryfast", "-crf", "26",
-            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-ar", "44100", "-shortest",
-            "-movflags", "+faststart", out])
+    base = out + ".base.mp4"
+    ffmpeg(["-f", "concat", "-safe", "0", "-i", lst, "-vf", f"fps=25,scale={W}:{H},format=yuv420p",
+            "-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage", "-crf", "24", "-threads", "2", "-an", base], timeout=1200)
+    fc = (f"[1:a]aformat=channel_layouts=mono,showwaves=s={ww}x{wh}:mode=cline:colors=0xB8862F:rate=25,"
+          f"format=yuva420p[wv];"
+          f"[0:v][wv]overlay={wx}:{wy}:shortest=1,subtitles={ass}:fontsdir={FONT_DIR}[v]")
+    ffmpeg(["-i", base, "-i", audio, "-filter_complex", fc, "-map", "[v]", "-map", "1:a",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-pix_fmt", "yuv420p", "-threads", "2",
+            "-c:a", "aac", "-b:a", "128k", "-ar", "44100", "-shortest", "-movflags", "+faststart", out],
+           timeout=1800)
+    os.remove(base)
 
 
 def make_main(segments, mp3, title, date_words):
