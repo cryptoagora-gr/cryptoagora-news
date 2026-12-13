@@ -645,8 +645,28 @@ def telegram_post(a, link, cover_bytes=None):
         log(f"[telegram] failed: {type(e).__name__}")
 
 
+def telegram_test():
+    """Send the most recent published article to Telegram, to check the bot and channel."""
+    state = load_state()
+    last = next((p for p in reversed(state.get("published", [])) if p.get("wp_id")), None)
+    if not last:
+        log("[telegram] test: nothing published yet")
+        return
+    r = requests.get(f"{WP_URL}/wp-json/wp/v2/posts/{last['wp_id']}",
+                     params={"_fields": "title,excerpt,link"}, headers=UA, timeout=30)
+    p = r.json()
+    title = html.unescape(BeautifulSoup(p["title"]["rendered"], "html.parser").get_text())
+    excerpt = html.unescape(BeautifulSoup(p["excerpt"]["rendered"], "html.parser").get_text()).strip()
+    topic = last.get("topic") or classify_topic(title + " " + excerpt)
+    telegram_post({"title": title, "excerpt": excerpt, "topic": topic}, p["link"], make_cover(title, topic))
+
+
 # ---------------- main ----------------
 def main():
+    if os.environ.get("TELEGRAM_TEST", "").lower() == "true":
+        log("[telegram] test mode")
+        telegram_test()
+        return
     if not API_KEY:
         sys.exit("GEMINI_API_KEY secret is missing.")
     if PUBLISH and not (WP_URL and WP_USER and WP_APP_PASSWORD):
