@@ -18,7 +18,7 @@ from bs4 import BeautifulSoup
 
 API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 MODEL = os.environ.get("GEMINI_MODEL", "gemini-flash-latest").strip()
-PERSONA = os.environ.get("PERSONA_NAME", "Νόβα").strip()
+PERSONA = os.environ.get("PERSONA_NAME", "Kristi").strip()
 COUNT = int(os.environ.get("ARTICLE_COUNT", "3"))
 MAX_AGE_HOURS = int(os.environ.get("MAX_AGE_HOURS", "24"))
 
@@ -77,10 +77,21 @@ def similar(a, b):
     return len(wa & wb) / min(len(wa), len(wb)) > 0.5
 
 
+ROUNDUP = re.compile(
+    r"what happened in crypto|this week in|weekly (recap|roundup)|daily (recap|roundup|brief)|"
+    r"morning (brief|minute)|newsletter|podcast|price prediction|price analysis|sponsored|"
+    r"press release|live updates|\bquiz\b",
+    re.I,
+)
+
+
 def pick(items, n):
     chosen = []
     for it in items:
         if not it["title"] or not it["link"]:
+            continue
+        if ROUNDUP.search(it["title"]) or "/sponsored/" in it["link"] or "/press-release" in it["link"]:
+            log(f"[pick] skip roundup/promo: {it['title'][:70]}")
             continue
         if any(similar(it["title"], c["title"]) for c in chosen):
             continue
@@ -127,11 +138,13 @@ PROMPT = """Είσαι η {persona}, η AI δημοσιογράφος του cry
 Κανόνες:
 1. Χρησιμοποίησε μόνο γεγονότα, αριθμούς και ονόματα που υπάρχουν στην πηγή. Μην επινοείς τίποτα. Αν ένα στοιχείο δεν είναι σαφές, μην το γράψεις.
 2. Γράψε με δικά σου λόγια και δική σου δομή. ΜΗΝ μεταφράζεις προτάσεις της πηγής. Καμία παράθεση πάνω από 10 λέξεις.
-3. Φυσικά, καθαρά ελληνικά, σαν άνθρωπος δημοσιογράφος. Κράτα τους διεθνείς όρους (Bitcoin, ETF, stablecoin, DeFi) όπως είναι.
+3. Ζωντανά, φυσικά ελληνικά, σαν έμπειρος δημοσιογράφος που μιλάει στον αναγνώστη. Πρώτη πρόταση: το βασικό νέο, απλά και καθαρά. Όχι γραφειοκρατικό ύφος: απόφυγε το "η συγκεκριμένη", "εν λόγω", "εν τω μεταξύ", "στο επίκεντρο", "αξίζει να σημειωθεί". Μην επαναλαμβάνεις την ίδια πληροφορία. Κράτα τους διεθνείς όρους (Bitcoin, ETF, stablecoin, DeFi) όπως είναι.
 4. ΜΗΝ χρησιμοποιείς παύλες (—, –) ούτε " - " για να ενώνεις προτάσεις. Χρησιμοποίησε κόμματα, τελείες, άνω και κάτω τελεία.
-5. Μήκος σώματος: 250 έως 400 λέξεις.
+5. Μήκος σώματος: 250 έως 400 λέξεις. Αν η πηγή έχει λίγα στοιχεία, γράψε λιγότερα αντί να γεμίζεις.
 6. Καμία επενδυτική συμβουλή. Μην λες σε κανέναν να αγοράσει ή να πουλήσει.
-7. Στο τέλος, ενότητα "Η γνώμη της {persona}": 2 έως 4 προτάσεις με σύντομη, έξυπνη, λίγο καυστική ματιά, χωρίς προβλέψεις τιμής.
+7. Ένα άρθρο, ένα θέμα. Αν η πηγή καλύπτει πολλά άσχετα θέματα, γράψε μόνο για το πιο σημαντικό.
+8. Για κατηγορίες, έρευνες, hacks ή δικαστικές υποθέσεις, γράψε "σύμφωνα με" την πηγή και μην παρουσιάζεις ισχυρισμούς ως αποδεδειγμένα γεγονότα.
+9. Στο τέλος, ενότητα "Η γνώμη της {persona}": 2 έως 4 προτάσεις με έξυπνη, λίγο καυστική ματιά. Σχολιάζει την είδηση και τι σημαίνει για τον αναγνώστη. ΔΕΝ κατηγορεί και ΔΕΝ γενικεύει αρνητικά για εταιρείες, coins ή πρόσωπα πέρα από όσα λέει η πηγή. Χωρίς προβλέψεις τιμής.
 
 Επίστρεψε ΜΟΝΟ JSON με αυτά τα πεδία:
 {{
