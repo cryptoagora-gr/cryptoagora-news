@@ -32,6 +32,7 @@ SHOW_DESC = ("Κάθε πρωί, η Kristi, η AI δημοσιογράφος τ�
 EMAIL = os.environ.get("PODCAST_EMAIL", "").strip()
 FEED_URL = os.environ.get("FEED_URL", "").strip()
 SITE = "https://cryptoagora.gr"
+VIDEO_TEST = os.environ.get("VIDEO_TEST", "").lower() == "true"
 STYLE = ("Διάβασε το παρακάτω σαν έμπειρη παρουσιάστρια ειδήσεων σε ελληνικό podcast. "
          "Ζεστός, καθαρός και φυσικός τόνος, σταθερός ρυθμός, όχι βιαστικά.")
 
@@ -54,7 +55,8 @@ SCRIPT_PROMPT = """Είσαι η Kristi, η AI δημοσιογράφος του
    "cryptoagora τελεία gr".
 7. Για κατηγορίες, hacks ή έρευνες: "σύμφωνα με". Καμία επενδυτική συμβουλή, καμία πρόβλεψη τιμής.
 8. Ξεκίνα ακριβώς με: "Καλημέρα, είμαι η Kristi και αυτά είναι τα νέα του crypto για σήμερα, {date}."
-   Μετά μια πρόταση με το τι θα ακούσουμε.
+   Μετά μια πρόταση με το τι θα ακούσουμε. Η εισαγωγή είναι ξεχωριστή παράγραφος.
+   Κάθε θέμα είναι ΜΙΑ παράγραφος. Το κλείσιμο είναι ξεχωριστή παράγραφος.
 9. Κλείσε με: "Τα πλήρη άρθρα με τις πηγές τους θα τα βρεις στο cryptoagora τελεία gr. Θυμήσου ότι τίποτα
    από όσα άκουσες δεν αποτελεί επενδυτική συμβουλή. Τα λέμε αύριο."
 
@@ -62,7 +64,12 @@ SCRIPT_PROMPT = """Είσαι η Kristi, η AI δημοσιογράφος του
 {{
   "title": "τίτλος επεισοδίου έως 80 χαρακτήρες, με το κύριο θέμα της ημέρας",
   "description": "περιγραφή 2 έως 3 προτάσεων για τις εφαρμογές podcast",
-  "paragraphs": ["η εισαγωγή", "θέμα 1", "θέμα 2", "...", "το κλείσιμο"]
+  "paragraphs": [
+    {{"headline": "", "text": "η εισαγωγή"}},
+    {{"headline": "σύντομος τίτλος του θέματος 1 για την οθόνη, έως 70 χαρακτήρες, χωρίς παύλες", "text": "θέμα 1"}},
+    {{"headline": "...", "text": "θέμα 2"}},
+    {{"headline": "", "text": "το κλείσιμο"}}
+  ]
 }}
 
 ΑΡΘΡΑ:
@@ -165,19 +172,22 @@ def chunks(paragraphs, limit=900):
     return out
 
 
-def synthesize(paragraphs, wav_path):
-    pcm, rate = b"", 24000
-    for i, c in enumerate(chunks(paragraphs), 1):
+def synthesize(paragraphs, wav_path, gap=0.6):
+    """TTS each paragraph separately so we know where each one starts (for video slides and subtitles)."""
+    pcm, rate, segments = b"", 24000, []
+    for i, p in enumerate(paragraphs, 1):
         t0 = time.time()
-        data, rate = tts_chunk(c)
-        log(f"[tts] chunk {i}: {len(c)} chars -> {len(data) / (2 * rate):.1f}s audio in {time.time() - t0:.0f}s")
-        pcm += data + b"\x00\x00" * int(rate * 0.6)
+        data, rate = tts_chunk(p)
+        dur = len(data) / (2 * rate)
+        log(f"[tts] part {i}: {len(p)} chars -> {dur:.1f}s audio in {time.time() - t0:.0f}s")
+        segments.append({"start": len(pcm) / (2 * rate), "dur": dur, "slot": dur + gap})
+        pcm += data + b"\x00\x00" * int(rate * gap)
     with wave.open(wav_path, "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
         w.setframerate(rate)
         w.writeframes(pcm)
-    return len(pcm) / (2 * rate)
+    return len(pcm) / (2 * rate), segments
 
 
 def to_mp3(wav_path, mp3_path, title):
@@ -280,7 +290,7 @@ def main():
         log(f"[podcast] cover set to {cover}")
     athens = datetime.now(ZoneInfo("Europe/Athens"))
     day = athens.strftime("%Y-%m-%d")
-    if any(e["date"] == day for e in st["episodes"]) and os.environ.get("FORCE") != "true":
+    if any(e["date"] == day for e in st["episodes"]) and os.environ.get("FORCE") != "true" and not VIDEO_TEST:
         log(f"[podcast] episode for {day} already exists")
         write_feed(st)
         return
@@ -299,30 +309,53 @@ def main():
     block = "\n\n".join(f"### {a['title']}\n{a['text']}" for a in arts)
     model = ne.resolve_model()
     s = ne.gemini(model, SCRIPT_PROMPT.format(date=date_words, articles=block))
-    paras = [speakable(p) for p in s.get("paragraphs", []) if p.strip()]
+    raw = s.get("paragraphs", [])
+    items = [(x.get("headline", ""), x.get("text", "")) if isinstance(x, dict) else ("", x) for x in raw]
+    items = [(ne.clean(h).strip(), speakable(t)) for h, t in items if t and t.strip()]
+    paras = [t for _, t in items]
     words = sum(len(p.split()) for p in paras)
     log(f"[podcast] script: {len(paras)} paragraphs, {words} words")
     if words < 250:
         raise RuntimeError("script too short")
 
     title = ne.clean(s.get("title", "")).strip() or f"Τα νέα του crypto, {date_words}"
+    vtitle = title
     title = f"{athens.day}/{athens.month}: {title}"
     desc = ne.clean(s.get("description", "")).strip() + " Τα πλήρη άρθρα στο cryptoagora.gr. Δεν αποτελεί επενδυτική συμβουλή."
 
     os.makedirs("output", exist_ok=True)
     with open(f"output/podcast-{day}.txt", "w", encoding="utf-8") as f:
         f.write(title + "\n\n" + "\n\n".join(paras))
-    dur = synthesize(paras, "output/ep.wav")
+    dur, segs = synthesize(paras, "output/ep.wav")
+    for seg, (h, t) in zip(segs, items):
+        seg["headline"], seg["text"] = h, t
     to_mp3("output/ep.wav", "output/ep.mp3", title)
     data = open("output/ep.mp3", "rb").read()
+
+    if VIDEO_TEST:
+        log("[podcast] video test mode: podcast feed and state are not changed")
+        import video
+        video.publish_all(segs, "output/ep.mp3", vtitle, desc, date_words, arts, preview_upload=wp_upload)
+        return
+
     url = wp_upload(data, f"kristi-podcast-{day}.mp3", "audio/mpeg")
     log(f"[podcast] uploaded {url} ({len(data) / 1e6:.1f} MB, {dur / 60:.1f} min)")
 
-    st["episodes"].append({"date": day, "title": title, "description": desc, "audio_url": url,
-                           "bytes": len(data), "duration": round(dur), "guid": f"kristi-{day}",
-                           "pub_date": format_datetime(datetime.now(timezone.utc))})
+    ep = {"date": day, "title": title, "description": desc, "audio_url": url,
+          "bytes": len(data), "duration": round(dur), "guid": f"kristi-{day}",
+          "pub_date": format_datetime(datetime.now(timezone.utc))}
+    st["episodes"].append(ep)
     save(st)
     write_feed(st)
+
+    if os.environ.get("VIDEO", "true").lower() == "true":
+        try:
+            import video
+            res = video.publish_all(segs, "output/ep.mp3", vtitle, desc, date_words, arts)
+            ep["youtube"] = [u for k, _, u in res if not k.endswith("preview")]
+            save(st)
+        except Exception as e:
+            log(f"[video] failed: {e}")
 
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
