@@ -9,6 +9,10 @@ on:
         description: "Make a new episode even if today's exists"
         type: boolean
         default: false
+      video_test:
+        description: "Only make a test video (no podcast episode, no YouTube upload)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -20,7 +24,7 @@ concurrency:
 jobs:
   podcast:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -40,6 +44,10 @@ jobs:
           FEED_URL: ${{ vars.FEED_URL }}
           PODCAST_COVER_URL: ${{ vars.PODCAST_COVER_URL }}
           FORCE: ${{ inputs.force }}
+          VIDEO_TEST: ${{ inputs.video_test }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
         run: python podcast.py
       - name: Save episode list and feed
         if: always()
