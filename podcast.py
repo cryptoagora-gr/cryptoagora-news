@@ -365,6 +365,14 @@ def main():
 
 
 if __name__ == "__main__":
+    import signal
+
+    def _term(signum, frame):
+        log(f"[podcast] stopped by signal {signum}")
+        write_run_report()
+        raise SystemExit(143)
+
+    signal.signal(signal.SIGTERM, _term)
     try:
         main()
     finally:
