@@ -28,6 +28,10 @@ FEEDS = [
     ("Decrypt", "https://decrypt.co/feed"),
     ("The Block", "https://www.theblock.co/rss.xml"),
     ("Bitcoin Magazine", "https://bitcoinmagazine.com/.rss/full/"),
+    ("Blockworks", "https://blockworks.co/feed"),
+    ("CryptoSlate", "https://cryptoslate.com/feed/"),
+    ("The Defiant", "https://thedefiant.io/api/feed"),
+    ("CryptoPotato", "https://cryptopotato.com/feed/"),
 ]
 
 UA = {"User-Agent": "Mozilla/5.0 (compatible; cryptoagora-news/1.0)"}
@@ -646,8 +650,9 @@ def main():
         if len(results) >= want:
             break
         log(f"[story] {it['source']}: {it['title'][:80]}")
-        text = page_text(it["link"]) or it["summary"]
-        if len(text) < 200:
+        page = page_text(it["link"])
+        text = page if len(page) >= 600 else (it["summary"] + "\n" + page).strip()
+        if len(text) < 350:
             log("[story] skipped: source text too short to write from")
             continue
         try:
