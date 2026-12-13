@@ -20,7 +20,8 @@ NAVY2 = (16, 33, 56)
 GOLD = (184, 134, 47)
 WHITE = (255, 255, 255)
 GREY = (170, 185, 205)
-AVATAR = os.environ.get("AVATAR_FILE", "docs/kristi-avatar.jpg")
+AVATAR = os.environ.get("AVATAR_FILE", "docs/champos-avatar.jpg")
+NAME = os.environ.get("PERSONA_NAME", "Χάμπος")
 FONT_DIR = os.path.dirname(ne.FONT_BOLD)
 WORK = "output/video"
 
@@ -82,8 +83,8 @@ def slide_wide(path, headline, label, date_words, photo):
     img = background(W, H)
     d = ImageDraw.Draw(img)
     # brand bar
-    d.text((90, 70), "Kristi", font=font(54), fill=WHITE)
-    d.text((90 + font(54).getlength("Kristi") + 18, 86), "Τα νέα του crypto", font=font(34), fill=GOLD)
+    d.text((90, 70), NAME, font=font(54), fill=WHITE)
+    d.text((90 + font(54).getlength(NAME) + 18, 86), "Τα νέα του crypto", font=font(34), fill=GOLD)
     d.text((90, 140), date_words, font=font(28, False), fill=GREY)
     # photo with gold ring
     px, py, ps = 1260, 170, 520
@@ -115,7 +116,7 @@ def slide_tall(path, headline, photo):
     px, py = (W - ps) // 2, 170
     d.ellipse([px - 10, py - 10, px + ps + 10, py + ps + 10], fill=GOLD)
     img.paste(photo, (px, py), photo)
-    name = "Kristi"
+    name = NAME
     d.text(((W - font(64).getlength(name)) / 2, 770), name, font=font(64), fill=WHITE)
     sub = "Τα νέα του crypto"
     d.text(((W - font(38).getlength(sub)) / 2, 850), sub, font=font(38), fill=GOLD)
@@ -314,7 +315,7 @@ def description(desc, segments, arts):
         lines += [f"{a['title']}: {a['link']}" for a in arts[:8]]
     lines += ["", f"🎙️ Το podcast στο Spotify: {SPOTIFY}", f"📲 Telegram: {TELEGRAM}",
               f"🟪 Άνοιξε λογαριασμό στο Kraken (affiliate link): {KRAKEN}", "",
-              "Η Kristi είναι AI δημοσιογράφος. Η φωνή, το πρόσωπο και τα κείμενα δημιουργούνται με τεχνητή "
+              "Ο Χάμπος είναι AI δημοσιογράφος. Η φωνή, το πρόσωπο και τα κείμενα δημιουργούνται με τεχνητή "
               "νοημοσύνη από δημοσιευμένες πηγές. Τίποτα δεν αποτελεί επενδυτική συμβουλή.",
               "", "#crypto #bitcoin #ειδήσεις"]
     return "\n".join(lines)
@@ -335,10 +336,10 @@ def publish_all(segments, mp3, title, desc, date_words, arts, preview_upload=Non
         shorts.append((s, sp))
 
     full_desc = description(desc, segments, arts)
-    tags = ["crypto", "bitcoin", "ειδήσεις crypto", "Kristi", "cryptoagora", "κρυπτονομίσματα"]
+    tags = ["crypto", "bitcoin", "ειδήσεις crypto", "Χάμπος", "cryptoagora", "κρυπτονομίσματα"]
     if yt_ready():
         try:
-            url = yt_upload(main, f"{title} | Τα νέα του crypto με την Kristi", full_desc, tags)
+            url = yt_upload(main, f"{title} | Τα νέα του crypto με τον Χάμπο", full_desc, tags)
             log(f"[youtube] main uploaded {url}")
             results.append(("main", main, url))
             for i, (s, sp) in enumerate(shorts, 1):

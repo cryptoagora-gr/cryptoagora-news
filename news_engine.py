@@ -18,7 +18,10 @@ from bs4 import BeautifulSoup
 
 API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 MODEL = os.environ.get("GEMINI_MODEL", "gemini-flash-latest").strip()
-PERSONA = os.environ.get("PERSONA_NAME", "Kristi").strip()
+PERSONA = os.environ.get("PERSONA_NAME", "Χάμπος").strip()
+PERSONA_GEN = os.environ.get("PERSONA_GEN", "Χάμπου").strip()     # genitive: η γνώμη του Χάμπου
+PERSONA_ACC = os.environ.get("PERSONA_ACC", "Χάμπο").strip()      # accusative: από τον Χάμπο
+PERSONA_PAGE = os.environ.get("PERSONA_PAGE", "/champos/").strip()
 COUNT = int(os.environ.get("ARTICLE_COUNT", "3"))
 MAX_AGE_HOURS = int(os.environ.get("MAX_AGE_HOURS", "24"))
 
@@ -150,7 +153,7 @@ def resolve_model():
     return flash[0]
 
 
-PROMPT = """Είσαι η {persona}, η AI δημοσιογράφος του cryptoagora.gr, ενός ελληνικού site για crypto.
+PROMPT = """Είσαι ο {persona}, ο AI δημοσιογράφος του cryptoagora.gr, ενός ελληνικού site για crypto.
 Γράψε ένα ΠΡΩΤΟΤΥΠΟ ελληνικό άρθρο ειδήσεων βασισμένο ΜΟΝΟ στα στοιχεία της πηγής παρακάτω.
 
 Κανόνες:
@@ -163,7 +166,7 @@ PROMPT = """Είσαι η {persona}, η AI δημοσιογράφος του cry
 7. Ένα άρθρο, ένα θέμα. Αν η πηγή καλύπτει πολλά άσχετα θέματα, γράψε μόνο για το πιο σημαντικό.
 8. Για κατηγορίες, έρευνες, hacks ή δικαστικές υποθέσεις, γράψε "σύμφωνα με" την πηγή και μην παρουσιάζεις ισχυρισμούς ως αποδεδειγμένα γεγονότα.
 10. Εσωτερικοί σύνδεσμοι: πρόσθεσε στο body_html 1 έως 3 links <a href="..."> ΜΟΝΟ προς σελίδες από τη ΛΙΣΤΑ ΣΕΛΙΔΩΝ ΤΟΥ SITE πιο κάτω, και μόνο όπου ταιριάζουν φυσικά στο κείμενο (π.χ. η λέξη stablecoin οδηγεί στον οδηγό για stablecoins, η φορολογία στον υπολογιστή φόρου). Το κείμενο του link να είναι φυσική φράση της πρότασης, όχι "πατήστε εδώ". Αν τίποτα δεν ταιριάζει, μη βάλεις κανένα. ΚΑΝΕΝΑ άλλο link.
-9. Στο τέλος, ενότητα "Η γνώμη της {persona}": 2 έως 4 προτάσεις με έξυπνη, λίγο καυστική ματιά. Σχολιάζει την είδηση και τι σημαίνει για τον αναγνώστη. ΔΕΝ κατηγορεί και ΔΕΝ γενικεύει αρνητικά για εταιρείες, coins ή πρόσωπα πέρα από όσα λέει η πηγή. Χωρίς προβλέψεις τιμής.
+9. Στο τέλος, ενότητα "Η γνώμη του {persona_gen}": 2 έως 4 προτάσεις με έξυπνη, λίγο καυστική ματιά. Σχολιάζει την είδηση και τι σημαίνει για τον αναγνώστη. ΔΕΝ κατηγορεί και ΔΕΝ γενικεύει αρνητικά για εταιρείες, coins ή πρόσωπα πέρα από όσα λέει η πηγή. Χωρίς προβλέψεις τιμής.
 
 Πρώτα κρίνε την είδηση:
 "crypto_relevant": true μόνο αν το κύριο θέμα είναι crypto, blockchain, Web3, stablecoins ή ρυθμίσεις/αγορές που αφορούν άμεσα τα crypto. Αλλιώς false.
@@ -176,7 +179,7 @@ PROMPT = """Είσαι η {persona}, η AI δημοσιογράφος του cry
   "title": "ελκυστικός τίτλος έως 90 χαρακτήρες",
   "excerpt": "περίληψη 1 έως 2 προτάσεων για meta description, έως 155 χαρακτήρες",
   "body_html": "το σώμα σε απλό HTML με <p>, <h2>, <ul>/<li>, <strong>. Χωρίς <h1>.",
-  "opinion": "η γνώμη της {persona} ως απλό κείμενο",
+  "opinion": "η γνώμη του {persona_gen} ως απλό κείμενο",
   "tags": ["3 έως 5 tags στα ελληνικά ή διεθνείς όρους"],
   "focus_keyword": "η κύρια φράση αναζήτησης (2 έως 4 λέξεις) που θα έγραφε ένας Έλληνας στη Google για αυτή την είδηση",
   "topic": "ΕΝΑ από: bitcoin, ethereum, altcoins, security, regulation, markets, defi, stablecoins, tech"
@@ -333,8 +336,8 @@ MAX_PER_DAY = int(os.environ.get("MAX_PER_DAY", "12"))
 STATE_FILE = "state/published.json"
 
 DISCLOSURE = (
-    '<p class="ai-disclosure"><em>Το άρθρο γράφτηκε αυτόματα από την <a href="/kristi/">{persona}</a>, '
-    'την AI δημοσιογράφο του cryptoagora.gr, με βάση δημοσιευμένες πηγές. Δεν αποτελεί επενδυτική συμβουλή.</em></p>'
+    '<p class="ai-disclosure"><em>Το άρθρο γράφτηκε αυτόματα από τον <a href="{page}">{persona}</a>, '
+    'τον AI δημοσιογράφο του cryptoagora.gr, με βάση δημοσιευμένες πηγές. Δεν αποτελεί επενδυτική συμβουλή.</em></p>'
 )
 
 
@@ -381,9 +384,9 @@ def build_content(a):
     url = html.escape(a["source_url"], quote=True)
     return (
         a["body_html"]
-        + f'\n<h2>Η γνώμη της {PERSONA}</h2>\n<p>{opinion}</p>\n'
+        + f'\n<h2>Η γνώμη του {PERSONA_GEN}</h2>\n<p>{opinion}</p>\n'
         + f'<p>Πηγή: <a href="{url}" target="_blank" rel="nofollow noopener">{src}</a></p>\n'
-        + DISCLOSURE.format(persona=PERSONA)
+        + DISCLOSURE.format(persona=PERSONA_ACC, page=PERSONA_PAGE)
     )
 
 
@@ -577,7 +580,7 @@ def make_cover(title, topic="markets"):
         d.text((70, y), line, font=f, fill=(255, 255, 255) if i else tuple(min(255, c + 30) for c in accent))
         y += step
     small = ImageFont.truetype(FONT_REG, 26)
-    d.text((70, H - 70), "Kristi AI  ·  cryptoagora.gr", font=small, fill=(170, 182, 200))
+    d.text((70, H - 70), f"{PERSONA} AI  ·  cryptoagora.gr", font=small, fill=(170, 182, 200))
     buf = io.BytesIO()
     img.save(buf, "JPEG", quality=88, optimize=True)
     return buf.getvalue()
@@ -637,7 +640,15 @@ def backfill(state):
         raw = (p.get("content") or {}).get("raw", "")
         if raw and AFFILIATE_MARK in raw:
             # the site already shows its own Kraken box under every post; remove the duplicate
-            upd["content"] = re.sub(r'<div class="ca-affiliate".*?</div>\s*', "", raw, flags=re.S)
+            raw = re.sub(r'<div class="ca-affiliate".*?</div>\s*', "", raw, flags=re.S)
+            upd["content"] = raw
+        if raw and ("Η γνώμη της Kristi" in raw or 'href="/kristi/"' in raw):
+            # presenter renamed from Kristi to the current persona
+            raw = raw.replace("Η γνώμη της Kristi", f"Η γνώμη του {PERSONA_GEN}")
+            raw = raw.replace('από την <a href="/kristi/">Kristi</a>, την AI δημοσιογράφο',
+                              f'από τον <a href="{PERSONA_PAGE}">{PERSONA_ACC}</a>, τον AI δημοσιογράφο')
+            raw = raw.replace('href="/kristi/"', f'href="{PERSONA_PAGE}"')
+            upd["content"] = raw
         if upd:
             r = requests.post(f"{WP_URL}/wp-json/wp/v2/posts/{pid}", json=upd,
                               auth=(WP_USER, WP_APP_PASSWORD), headers=UA, timeout=30)
@@ -739,7 +750,7 @@ def main():
             log("[story] skipped: source text too short to write from")
             continue
         try:
-            draft = gemini(model, PROMPT.format(persona=PERSONA, source=it["source"], title=it["title"],
+            draft = gemini(model, PROMPT.format(persona=PERSONA, persona_gen=PERSONA_GEN, source=it["source"], title=it["title"],
                                                 summary=it["summary"], text=text, links=links_block()))
         except Exception as e:
             log(f"[story] skipped (writer): {type(e).__name__}: {str(e)[:200]}")
@@ -815,7 +826,7 @@ def main():
         if a.get("wp_link"):
             md.append(f"Στο site: {a['wp_link']}")
         md += [f"*{a['excerpt']}*", "", body, "",
-               f"**Η γνώμη της {PERSONA}:** {a['opinion']}", "",
+               f"**Η γνώμη του {PERSONA_GEN}:** {a['opinion']}", "",
                f"Πηγή: [{a['source_name']}]({a['source_url']}) ({html.escape(a['original_title'])})", ""]
     out = "\n".join(md)
     summary_path = os.environ.get("GITHUB_STEP_SUMMARY")

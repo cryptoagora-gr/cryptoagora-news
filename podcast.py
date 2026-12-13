@@ -23,24 +23,24 @@ import news_engine as ne
 from news_engine import log, write_run_report
 
 STATE = "state/podcast.json"
-VOICE = os.environ.get("PODCAST_VOICE", "Kore").strip()
+VOICE = os.environ.get("PODCAST_VOICE", "Orus").strip()
 TTS_MODELS = ["gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"]
-SHOW_TITLE = os.environ.get("PODCAST_TITLE", "Crypto Ειδήσεις με την Kristi").strip()
-SHOW_DESC = ("Κάθε πρωί, η Kristi, η AI δημοσιογράφος του cryptoagora.gr, σου λέει σε λίγα λεπτά τα σημαντικότερα "
+SHOW_TITLE = os.environ.get("PODCAST_TITLE", "Crypto Ειδήσεις με τον Χάμπο").strip()
+SHOW_DESC = ("Κάθε πρωί, ο Χάμπος, ο AI δημοσιογράφος του cryptoagora.gr, σου λέει σε λίγα λεπτά τα σημαντικότερα "
              "νέα του crypto στα ελληνικά. Τα επεισόδια δημιουργούνται αυτόματα με τεχνητή νοημοσύνη από "
              "δημοσιευμένες πηγές και δεν αποτελούν επενδυτική συμβουλή.")
 EMAIL = os.environ.get("PODCAST_EMAIL", "").strip()
 FEED_URL = os.environ.get("FEED_URL", "").strip()
 SITE = "https://cryptoagora.gr"
 VIDEO_TEST = os.environ.get("VIDEO_TEST", "").lower() == "true"
-STYLE = ("Διάβασε το παρακάτω σαν έμπειρη παρουσιάστρια ειδήσεων σε ελληνικό podcast. "
+STYLE = ("Διάβασε το παρακάτω σαν έμπειρος παρουσιαστής ειδήσεων σε ελληνικό podcast. "
          "Ζεστός, καθαρός και φυσικός τόνος, σταθερός ρυθμός, όχι βιαστικά.")
 
 DAYS = ["Δευτέρα", "Τρίτη", "Τετάρτη", "Πέμπτη", "Παρασκευή", "Σάββατο", "Κυριακή"]
 MONTHS = ["Ιανουαρίου", "Φεβρουαρίου", "Μαρτίου", "Απριλίου", "Μαΐου", "Ιουνίου", "Ιουλίου",
           "Αυγούστου", "Σεπτεμβρίου", "Οκτωβρίου", "Νοεμβρίου", "Δεκεμβρίου"]
 
-SCRIPT_PROMPT = """Είσαι η Kristi, η AI δημοσιογράφος του cryptoagora.gr. Γράψε το σενάριο για το σημερινό
+SCRIPT_PROMPT = """Είσαι ο Χάμπος, ο AI δημοσιογράφος του cryptoagora.gr. Γράψε το σενάριο για το σημερινό
 επεισόδιο του καθημερινού σου podcast με τα νέα του crypto. Θα το διαβάσει φωνή AI, άρα γράφεις για ΑΚΟΥΣΜΑ.
 
 Κανόνες:
@@ -54,7 +54,7 @@ SCRIPT_PROMPT = """Είσαι η Kristi, η AI δημοσιογράφος του
 6. Τους διεθνείς όρους (Bitcoin, Ethereum, ETF, stablecoin) γράψ' τους όπως είναι. Το site το γράφεις πάντα
    "cryptoagora τελεία gr".
 7. Για κατηγορίες, hacks ή έρευνες: "σύμφωνα με". Καμία επενδυτική συμβουλή, καμία πρόβλεψη τιμής.
-8. Ξεκίνα ακριβώς με: "Καλημέρα, είμαι η Kristi και αυτά είναι τα νέα του crypto για σήμερα, {date}."
+8. Ξεκίνα ακριβώς με: "Καλημέρα, είμαι ο Χάμπος και αυτά είναι τα νέα του crypto για σήμερα, {date}."
    Μετά μια πρόταση με το τι θα ακούσουμε. Η εισαγωγή είναι ξεχωριστή παράγραφος.
    Κάθε θέμα είναι ΜΙΑ παράγραφος. Το κλείσιμο είναι ξεχωριστή παράγραφος.
 9. Κλείσε με: "Τα πλήρη άρθρα με τις πηγές τους θα τα βρεις στο cryptoagora τελεία gr. Θυμήσου ότι τίποτα
@@ -193,7 +193,7 @@ def synthesize(paragraphs, wav_path, gap=0.6):
 def to_mp3(wav_path, mp3_path, title):
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav_path, "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
                     "-ac", "1", "-ar", "44100", "-b:a", "64k", "-metadata", f"title={title}",
-                    "-metadata", f"artist=Kristi AI", "-metadata", f"album={SHOW_TITLE}", mp3_path], check=True)
+                    "-metadata", f"artist=Χάμπος AI", "-metadata", f"album={SHOW_TITLE}", mp3_path], check=True)
 
 
 # ---------------- WordPress ----------------
@@ -259,13 +259,13 @@ def write_feed(st, path="docs/feed.xml"):
 <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>{escape(SHOW_TITLE)}</title>
-    <link>{SITE}/kristi/</link>
+    <link>{SITE}/champos/</link>
     <language>el</language>
     <description>{escape(SHOW_DESC)}</description>
     <itunes:summary>{escape(SHOW_DESC)}</itunes:summary>
-    <itunes:author>Kristi AI, cryptoagora.gr</itunes:author>{owner}
+    <itunes:author>Χάμπος AI, cryptoagora.gr</itunes:author>{owner}
     <itunes:image href="{escape(st.get('cover_url', ''))}"/>
-    <image><url>{escape(st.get('cover_url', ''))}</url><title>{escape(SHOW_TITLE)}</title><link>{SITE}/kristi/</link></image>
+    <image><url>{escape(st.get('cover_url', ''))}</url><title>{escape(SHOW_TITLE)}</title><link>{SITE}/champos/</link></image>
     <itunes:category text="News"><itunes:category text="Tech News"/></itunes:category>
     <itunes:category text="Business"><itunes:category text="Investing"/></itunes:category>
     <itunes:explicit>false</itunes:explicit>
