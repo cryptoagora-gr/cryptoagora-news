@@ -47,7 +47,7 @@ jobs:
           VIDEO_TEST: ${{ inputs.video_test }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
-          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN || secrets.BUTHER }}
         run: python -u podcast.py 2>&1 | tee podcast-log.txt; exit ${PIPESTATUS[0]}
         shell: bash
       - name: Keep log and videos
