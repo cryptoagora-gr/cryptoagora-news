@@ -34,8 +34,22 @@ UA = {"User-Agent": "Mozilla/5.0 (compatible; cryptoagora-news/1.0)"}
 API_ROOT = "https://generativelanguage.googleapis.com/v1beta"
 
 
+RUN_LOG = []
+
+
 def log(msg):
     print(msg, flush=True)
+    RUN_LOG.append(str(msg))
+
+
+def write_run_report():
+    """Always leave a readable report in the GitHub run summary."""
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not path:
+        return
+    keep = [l for l in RUN_LOG if not l.startswith("[feed] ") or "recent" in l or "covered" in l or "nothing" in l]
+    with open(path, "a", encoding="utf-8") as f:
+        f.write("\n\n## Αναφορά εκτέλεσης\n\n```\n" + "\n".join(keep[-120:]) + "\n```\n")
 
 
 def fetch_items():
@@ -724,4 +738,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    finally:
+        write_run_report()
