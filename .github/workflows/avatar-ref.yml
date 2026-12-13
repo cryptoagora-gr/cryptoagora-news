@@ -7,6 +7,14 @@ on:
         description: "Use this repo image as reference instead of the secret photo"
         required: false
         default: ""
+      ref_files:
+        description: "Comma separated repo images used as extra references"
+        required: false
+        default: ""
+      mode:
+        description: "same = keep the person as is"
+        required: false
+        default: ""
       out_prefix:
         description: "Output file prefix"
         required: false
@@ -35,6 +43,8 @@ jobs:
           REF_PHOTO_B64: ${{ secrets.REF_PHOTO_B64 }}
           REF_FILE: ${{ inputs.ref_file }}
           OUT_PREFIX: ${{ inputs.out_prefix }}
+          REF_FILES: ${{ inputs.ref_files }}
+          REF_MODE: ${{ inputs.mode }}
       - name: Save images
         if: always()
         run: |
