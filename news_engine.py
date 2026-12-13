@@ -151,21 +151,39 @@ PROMPT = """Είσαι η {persona}, η AI δημοσιογράφος του cry
 """
 
 
+THINKING = {"thinkingConfig": {"thinkingLevel": "low"}}
+
+
 def gemini(model, prompt):
-    body = {
-        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.6, "responseMimeType": "application/json"},
-    }
-    for attempt in range(3):
-        r = requests.post(f"{API_ROOT}/models/{model}:generateContent",
-                          params={"key": API_KEY}, json=body, timeout=120)
+    global THINKING
+    for attempt in range(4):
+        cfg = {"temperature": 0.6, "responseMimeType": "application/json", **THINKING}
+        body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}], "generationConfig": cfg}
+        t0 = time.time()
+        try:
+            r = requests.post(f"{API_ROOT}/models/{model}:generateContent",
+                              params={"key": API_KEY}, json=body, timeout=300)
+        except requests.RequestException as e:
+            log(f"[gemini] network error after {time.time()-t0:.0f}s: {type(e).__name__}")
+            time.sleep(10)
+            continue
+        log(f"[gemini] HTTP {r.status_code} in {time.time()-t0:.0f}s")
         if r.status_code == 200:
             data = r.json()
-            text = "".join(p.get("text", "") for p in data["candidates"][0]["content"]["parts"])
-            return json.loads(text)
-        log(f"[gemini] HTTP {r.status_code}: {r.text[:300]}")
+            parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+            text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
+            m = re.search(r"\{.*\}", text, re.S)
+            if not m:
+                log(f"[gemini] no JSON in reply: {text[:200]}")
+                continue
+            return json.loads(m.group(0))
+        log(f"[gemini] error body: {r.text[:300]}")
+        if r.status_code == 400 and THINKING and "thinking" in r.text.lower():
+            log("[gemini] model rejects thinkingLevel, retrying without it")
+            THINKING = {}
+            continue
         if r.status_code in (429, 500, 503):
-            time.sleep(10 * (attempt + 1))
+            time.sleep(15 * (attempt + 1))
             continue
         break
     raise RuntimeError("Gemini call failed")
@@ -192,9 +210,15 @@ def main():
     os.makedirs("output", exist_ok=True)
     results = []
     for it in chosen:
+        log(f"[story] {it['source']}: {it['title'][:80]}")
         text = page_text(it["link"]) or it["summary"]
-        art = gemini(model, PROMPT.format(persona=PERSONA, source=it["source"], title=it["title"],
-                                          summary=it["summary"], text=text))
+        log(f"[story] source text {len(text)} chars")
+        try:
+            art = gemini(model, PROMPT.format(persona=PERSONA, source=it["source"], title=it["title"],
+                                              summary=it["summary"], text=text))
+        except Exception as e:
+            log(f"[story] skipped: {type(e).__name__}: {str(e)[:200]}")
+            continue
         for k in ("title", "excerpt", "body_html", "opinion"):
             art[k] = clean(art.get(k, ""))
         art["source_name"] = it["source"]
@@ -202,6 +226,9 @@ def main():
         art["original_title"] = it["title"]
         results.append(art)
         log(f"[ok] {art['title']}")
+
+    if not results:
+        sys.exit("No article was written. See [gemini] lines above.")
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M")
     with open(f"output/articles-{stamp}.json", "w", encoding="utf-8") as f:
