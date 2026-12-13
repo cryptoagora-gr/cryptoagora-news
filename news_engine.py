@@ -359,6 +359,22 @@ def published_today(state):
     return sum(1 for p in state["published"] if p.get("date", "").startswith(today))
 
 
+AFFILIATE_URL = os.environ.get("AFFILIATE_URL", "").strip() or "https://proinvite.kraken.com/rrru/cryptobutcher"
+AFFILIATE_MARK = "ca-affiliate"
+AFFILIATE_BOX = (
+    '<div class="ca-affiliate" style="border:1px solid #B8862F;border-radius:10px;padding:14px 16px;margin:22px 0;">'
+    '<p style="margin:0 0 6px;"><strong>Θέλεις να αγοράσεις crypto με ασφάλεια;</strong></p>'
+    '<p style="margin:0 0 10px;">Το Kraken είναι από τα παλαιότερα ανταλλακτήρια, με άδεια λειτουργίας στην Ευρωπαϊκή Ένωση.</p>'
+    '<p style="margin:0;"><a href="{url}" target="_blank" rel="sponsored nofollow noopener"><strong>👉 Άνοιξε λογαριασμό στο Kraken</strong></a></p>'
+    '<p style="margin:8px 0 0;font-size:12px;opacity:.75;">Affiliate σύνδεσμος: αν ανοίξεις λογαριασμό μέσω αυτού, το cryptoagora.gr μπορεί να λάβει προμήθεια, χωρίς επιπλέον κόστος για σένα.</p>'
+    '</div>'
+)
+
+
+def affiliate_box():
+    return AFFILIATE_BOX.format(url=html.escape(AFFILIATE_URL, quote=True)) if AFFILIATE_URL else ""
+
+
 def build_content(a):
     opinion = html.escape(a["opinion"])
     src = html.escape(a["source_name"])
@@ -367,6 +383,7 @@ def build_content(a):
         a["body_html"]
         + f'\n<h2>Η γνώμη της {PERSONA}</h2>\n<p>{opinion}</p>\n'
         + f'<p>Πηγή: <a href="{url}" target="_blank" rel="nofollow noopener">{src}</a></p>\n'
+        + affiliate_box() + "\n"
         + DISCLOSURE.format(persona=PERSONA)
     )
 
@@ -586,7 +603,7 @@ def backfill(state):
             continue
         try:
             r = requests.get(f"{WP_URL}/wp-json/wp/v2/posts/{pid}",
-                             params={"context": "edit", "_fields": "id,title,slug,featured_media,excerpt"},
+                             params={"context": "edit", "_fields": "id,title,slug,featured_media,excerpt,content"},
                              auth=(WP_USER, WP_APP_PASSWORD), headers=UA, timeout=30)
             if r.status_code != 200:
                 log(f"[backfill] cannot read #{pid}: HTTP {r.status_code}")
@@ -609,6 +626,11 @@ def backfill(state):
         slug = p.get("slug", "")
         if "%" in slug or re.search(r"[^\x00-\x7f]", slug):
             upd["slug"] = make_slug(title)
+        raw = (p.get("content") or {}).get("raw", "")
+        if AFFILIATE_URL and raw and AFFILIATE_MARK not in raw:
+            box = affiliate_box()
+            i = raw.find('<p class="ai-disclosure"')
+            upd["content"] = (raw[:i] + box + "\n" + raw[i:]) if i >= 0 else (raw + "\n" + box)
         if upd:
             r = requests.post(f"{WP_URL}/wp-json/wp/v2/posts/{pid}", json=upd,
                               auth=(WP_USER, WP_APP_PASSWORD), headers=UA, timeout=30)
@@ -630,7 +652,9 @@ def telegram_post(a, link, cover_bytes=None):
     emoji = {"security": "⚠️", "regulation": "⚖️", "bitcoin": "🟠", "ethereum": "🔷", "markets": "📈",
              "defi": "🧩", "stablecoins": "💵", "altcoins": "🪙", "tech": "⚙️"}.get(a.get("topic"), "📰")
     caption = (f"{emoji} <b>{html.escape(a['title'])}</b>\n\n{html.escape(a.get('excerpt', ''))}\n\n"
-               f"👉 <a href=\"{html.escape(link, quote=True)}\">Διάβασε το άρθρο</a>")[:1000]
+               f"👉 <a href=\"{html.escape(link, quote=True)}\">Διάβασε το άρθρο</a>")[:880]
+    if AFFILIATE_URL:
+        caption += f"\n\n🟪 <a href=\"{html.escape(AFFILIATE_URL, quote=True)}\">Άνοιξε λογαριασμό στο Kraken</a> (affiliate link)"
     base = f"https://api.telegram.org/bot{TG_TOKEN}"
     try:
         if cover_bytes:
