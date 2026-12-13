@@ -383,7 +383,6 @@ def build_content(a):
         a["body_html"]
         + f'\n<h2>Η γνώμη της {PERSONA}</h2>\n<p>{opinion}</p>\n'
         + f'<p>Πηγή: <a href="{url}" target="_blank" rel="nofollow noopener">{src}</a></p>\n'
-        + affiliate_box() + "\n"
         + DISCLOSURE.format(persona=PERSONA)
     )
 
@@ -627,10 +626,9 @@ def backfill(state):
         if "%" in slug or re.search(r"[^\x00-\x7f]", slug):
             upd["slug"] = make_slug(title)
         raw = (p.get("content") or {}).get("raw", "")
-        if AFFILIATE_URL and raw and AFFILIATE_MARK not in raw:
-            box = affiliate_box()
-            i = raw.find('<p class="ai-disclosure"')
-            upd["content"] = (raw[:i] + box + "\n" + raw[i:]) if i >= 0 else (raw + "\n" + box)
+        if raw and AFFILIATE_MARK in raw:
+            # the site already shows its own Kraken box under every post; remove the duplicate
+            upd["content"] = re.sub(r'<div class="ca-affiliate".*?</div>\s*', "", raw, flags=re.S)
         if upd:
             r = requests.post(f"{WP_URL}/wp-json/wp/v2/posts/{pid}", json=upd,
                               auth=(WP_USER, WP_APP_PASSWORD), headers=UA, timeout=30)
