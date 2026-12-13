@@ -396,7 +396,7 @@ def wp_publish(a):
         "excerpt": a["excerpt"],
         "status": "publish",
     }
-    topic = classify_topic(a["title"] + " " + a.get("excerpt", ""), a.get("topic"))
+    topic = classify_topic(a["title"] + " " + a.get("excerpt", ""), a.get("topic"), a["title"])
     a["topic"] = topic
     try:
         payload["featured_media"] = wp_upload_cover(a["title"], slug, topic)
@@ -504,7 +504,16 @@ TOPIC_WORDS = [
 ]
 
 
-def classify_topic(text, hint=None):
+def classify_topic(text, hint=None, title=None):
+    # a coin named in the title beats the model's hint (e.g. Bitcoin ETF story that mentions Ethereum)
+    if title and hint in ("bitcoin", "ethereum", "altcoins", "markets", None):
+        tl = title.lower()
+        has_btc = re.search(r"bitcoin|\bbtc\b", tl)
+        has_eth = re.search(r"ethereum|\beth\b", tl)
+        if has_btc and not has_eth:
+            return "bitcoin"
+        if has_eth and not has_btc:
+            return "ethereum"
     if hint in TOPICS:
         return hint
     t = (text or "").lower()
@@ -614,8 +623,8 @@ def backfill(state):
         title = BeautifulSoup(p["title"].get("raw") or p["title"].get("rendered", ""), "html.parser").get_text()
         excerpt = BeautifulSoup((p.get("excerpt") or {}).get("raw", ""), "html.parser").get_text()
         upd = {}
-        if not p.get("featured_media") or entry.get("cover_v", 1) < 2:
-            topic = classify_topic(title + " " + excerpt, entry.get("topic"))
+        topic = classify_topic(title + " " + excerpt, entry.get("topic"), title)
+        if not p.get("featured_media") or entry.get("cover_v", 1) < 2 or topic != entry.get("topic"):
             try:
                 upd["featured_media"] = wp_upload_cover(title, make_slug(title), topic)
                 entry["cover_v"], entry["topic"] = 2, topic
