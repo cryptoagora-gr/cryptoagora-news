@@ -1,4 +1,4 @@
-"""cryptoagora.gr news engine (test phase).
+"""cryptoagora.gr news engine.
 
 Fetches crypto news from RSS feeds, picks the newest unique stories,
 and asks Gemini to write original Greek articles. Results are written
@@ -170,6 +170,33 @@ PROMPT = """Είσαι η {persona}, η AI δημοσιογράφος του cry
 """
 
 
+EDITOR_PROMPT = """Είσαι ο αρχισυντάκτης του cryptoagora.gr. Έλεγξε το ΠΡΟΣΧΕΔΙΟ άρθρου απέναντι στην ΠΗΓΗ και διόρθωσέ το.
+
+Έλεγχοι:
+1. Κάθε γεγονός, αριθμός, ημερομηνία, όνομα και απόδοση ("σύμφωνα με", "προειδοποίησε ο Χ") πρέπει να στηρίζεται ξεκάθαρα στην πηγή. Ό,τι δεν στηρίζεται ή αποδίδεται σε λάθος πρόσωπο/οργανισμό, ΣΒΗΣ' ΤΟ ή διόρθωσέ το.
+2. Ισχυρισμοί για παρανομίες, κατηγορίες, hacks: πρέπει να γράφονται ως "σύμφωνα με [πηγή]", όχι ως αποδεδειγμένα.
+3. Η "γνώμη" δεν επιτρέπεται να κατηγορεί ή να γενικεύει αρνητικά για εταιρείες, coins ή πρόσωπα (π.χ. "το αγαπημένο εργαλείο των εγκληματιών"). Ξαναγράψ' την ώστε να σχολιάζει την είδηση χωρίς τέτοιες γενικεύσεις. Χωρίς προβλέψεις τιμής, χωρίς συμβουλές αγοράς/πώλησης.
+4. Ύφος: φυσικά, ζωντανά ελληνικά. Αντικατέστησε τις φράσεις "η συγκεκριμένη/ο συγκεκριμένος/το συγκεκριμένο", "εν λόγω", "στο επίκεντρο", "αξίζει να σημειωθεί". Καμία παύλα (—, –, " - ").
+5. Κράτα την ίδια δομή JSON και το HTML του σώματος.
+
+Αν το άρθρο έχει σοβαρό πρόβλημα που δεν διορθώνεται (π.χ. η πηγή δεν στηρίζει το βασικό νέο, ή το θέμα δεν είναι crypto), βάλε "verdict": "reject".
+
+Επίστρεψε ΜΟΝΟ JSON:
+{{
+  "verdict": "ok" ή "reject",
+  "issues": ["σύντομη λίστα με ό,τι διόρθωσες ή απέρριψες"],
+  "title": "...", "excerpt": "...", "body_html": "...", "opinion": "...", "tags": [...], "focus_keyword": "..."
+}}
+
+ΠΡΟΣΧΕΔΙΟ:
+{draft}
+
+ΠΗΓΗ: {source}
+ΤΙΤΛΟΣ ΠΗΓΗΣ: {title}
+ΚΕΙΜΕΝΟ ΠΗΓΗΣ:
+{text}
+"""
+
 THINKING = {"thinkingConfig": {"thinkingLevel": "low"}}
 
 
@@ -215,66 +242,187 @@ def clean(s):
     return DASHES.sub(", ", s) if isinstance(s, str) else s
 
 
+# ---------------- WordPress ----------------
+WP_URL = os.environ.get("WP_URL", "").strip().rstrip("/")
+WP_USER = os.environ.get("WP_USER", "").strip()
+WP_APP_PASSWORD = os.environ.get("WP_APP_PASSWORD", "").strip().replace(" ", "")
+WP_CATEGORY = os.environ.get("WP_CATEGORY", "").strip()      # category id
+PUBLISH = os.environ.get("PUBLISH", "false").lower() == "true"
+MAX_PER_DAY = int(os.environ.get("MAX_PER_DAY", "12"))
+STATE_FILE = "state/published.json"
+
+DISCLOSURE = (
+    '<p class="ai-disclosure"><em>Το άρθρο γράφτηκε αυτόματα από την {persona}, την AI δημοσιογράφο '
+    'του cryptoagora.gr, με βάση δημοσιευμένες πηγές. Δεν αποτελεί επενδυτική συμβουλή.</em></p>'
+)
+
+
+def load_state():
+    try:
+        with open(STATE_FILE, encoding="utf-8") as f:
+            return json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {"published": [], "skipped": []}
+
+
+def save_state(state):
+    os.makedirs(os.path.dirname(STATE_FILE), exist_ok=True)
+    state["published"] = state["published"][-500:]
+    state["skipped"] = state.get("skipped", [])[-500:]
+    with open(STATE_FILE, "w", encoding="utf-8") as f:
+        json.dump(state, f, ensure_ascii=False, indent=1)
+
+
+def published_today(state):
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    return sum(1 for p in state["published"] if p.get("date", "").startswith(today))
+
+
+def build_content(a):
+    opinion = html.escape(a["opinion"])
+    src = html.escape(a["source_name"])
+    url = html.escape(a["source_url"], quote=True)
+    return (
+        a["body_html"]
+        + f'\n<h2>Η γνώμη της {PERSONA}</h2>\n<p>{opinion}</p>\n'
+        + f'<p>Πηγή: <a href="{url}" target="_blank" rel="nofollow noopener">{src}</a></p>\n'
+        + DISCLOSURE.format(persona=PERSONA)
+    )
+
+
+def wp_publish(a):
+    payload = {
+        "title": a["title"],
+        "content": build_content(a),
+        "excerpt": a["excerpt"],
+        "status": "publish",
+    }
+    if WP_CATEGORY:
+        payload["categories"] = [int(c) for c in WP_CATEGORY.split(",") if c.strip()]
+    r = requests.post(f"{WP_URL}/wp-json/wp/v2/posts", json=payload,
+                      auth=(WP_USER, WP_APP_PASSWORD), headers=UA, timeout=60)
+    if r.status_code not in (200, 201):
+        raise RuntimeError(f"WordPress HTTP {r.status_code}: {r.text[:300]}")
+    data = r.json()
+    return data.get("id"), data.get("link")
+
+
+# ---------------- main ----------------
 def main():
     if not API_KEY:
         sys.exit("GEMINI_API_KEY secret is missing.")
+    if PUBLISH and not (WP_URL and WP_USER and WP_APP_PASSWORD):
+        sys.exit("PUBLISH is on but WP_URL / WP_USER / WP_APP_PASSWORD is missing.")
+
+    state = load_state()
+    state.setdefault("skipped", [])
+    done_urls = {p["source_url"] for p in state["published"]} | set(state["skipped"])
+    done_titles = [p.get("original_title", "") for p in state["published"][-200:]]
+    left_today = MAX_PER_DAY - published_today(state)
+    if PUBLISH and left_today <= 0:
+        log(f"[limit] daily limit of {MAX_PER_DAY} reached, nothing to do")
+        return
+    want = min(COUNT, left_today) if PUBLISH else COUNT
+
     model = resolve_model()
     log(f"[model] using {model}")
     items = fetch_items()
     log(f"[feed] {len(items)} recent items")
-    chosen = pick(items, COUNT + 3)  # extra candidates in case some get skipped
+    fresh = [i for i in items if i["link"] not in done_urls
+             and not any(similar(i["title"], t) for t in done_titles)]
+    log(f"[feed] {len(fresh)} not yet covered")
+    chosen = pick(fresh, want + 4)
     if not chosen:
-        sys.exit("No recent news found.")
+        log("[feed] nothing new to write about")
+        return
 
     os.makedirs("output", exist_ok=True)
     results = []
     for it in chosen:
+        if len(results) >= want:
+            break
         log(f"[story] {it['source']}: {it['title'][:80]}")
         text = page_text(it["link"]) or it["summary"]
-        log(f"[story] source text {len(text)} chars")
+        if len(text) < 200:
+            log("[story] skipped: source text too short to write from")
+            continue
         try:
-            art = gemini(model, PROMPT.format(persona=PERSONA, source=it["source"], title=it["title"],
-                                              summary=it["summary"], text=text))
+            draft = gemini(model, PROMPT.format(persona=PERSONA, source=it["source"], title=it["title"],
+                                                summary=it["summary"], text=text))
         except Exception as e:
-            log(f"[story] skipped: {type(e).__name__}: {str(e)[:200]}")
+            log(f"[story] skipped (writer): {type(e).__name__}: {str(e)[:200]}")
             continue
-        if art.get("crypto_relevant") is False:
-            log("[story] skipped: not about crypto")
+        if draft.get("crypto_relevant") is False or draft.get("sensitive") is True:
+            log("[story] skipped: " + ("not about crypto" if draft.get("crypto_relevant") is False else "sensitive topic"))
+            state["skipped"].append(it["link"])
+            if PUBLISH:
+                save_state(state)
             continue
-        if art.get("sensitive") is True:
-            log("[story] skipped: sensitive topic")
+
+        # Editor pass: fact check against the source, tone, rules.
+        draft_view = {k: draft.get(k) for k in ("title", "excerpt", "body_html", "opinion", "tags", "focus_keyword")}
+        try:
+            art = gemini(model, EDITOR_PROMPT.format(
+                draft=json.dumps(draft_view, ensure_ascii=False), source=it["source"],
+                title=it["title"], text=text))
+        except Exception as e:
+            log(f"[story] skipped (editor): {type(e).__name__}: {str(e)[:200]}")
             continue
-        stiff = [w for w in ("συγκεκριμέν", "εν λόγω", "στο επίκεντρο") if w in art.get("body_html", "")]
-        if stiff:
-            log(f"[style] stiff phrasing left: {stiff}")
+        for issue in art.get("issues", [])[:8]:
+            log(f"[editor] {str(issue)[:160]}")
+        if art.get("verdict") != "ok":
+            log("[story] rejected by editor, not published")
+            state["skipped"].append(it["link"])
+            if PUBLISH:
+                save_state(state)
+            continue
+        if not all(art.get(k) for k in ("title", "body_html", "opinion")):
+            log("[story] skipped: editor returned incomplete article")
+            continue
+
         for k in ("title", "excerpt", "body_html", "opinion"):
             art[k] = clean(art.get(k, ""))
         art["source_name"] = it["source"]
         art["source_url"] = it["link"]
         art["original_title"] = it["title"]
+
+        if PUBLISH:
+            try:
+                post_id, link = wp_publish(art)
+            except Exception as e:
+                log(f"[wp] publish failed: {str(e)[:300]}")
+                sys.exit(1)  # stop the run so the failure is visible
+            art["wp_id"], art["wp_link"] = post_id, link
+            state["published"].append({
+                "date": datetime.now(timezone.utc).isoformat(timespec="minutes"),
+                "source_url": it["link"], "original_title": it["title"],
+                "wp_id": post_id, "wp_link": link,
+            })
+            save_state(state)
+            log(f"[wp] published #{post_id}: {link}")
         results.append(art)
         log(f"[ok] {art['title']}")
-        if len(results) >= COUNT:
-            break
 
     if not results:
-        sys.exit("No article was written. See [gemini] lines above.")
+        log("No article passed all checks this run.")
+        return
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M")
     with open(f"output/articles-{stamp}.json", "w", encoding="utf-8") as f:
         json.dump(results, f, ensure_ascii=False, indent=2)
 
-    md = [f"# Δοκιμαστικά άρθρα ({len(results)})\n", f"Μοντέλο: `{model}`\n"]
+    head = "Δημοσιεύτηκαν" if PUBLISH else "Δοκιμαστικά άρθρα"
+    md = [f"# {head} ({len(results)})\n", f"Μοντέλο: `{model}`\n"]
     for a in results:
         body = BeautifulSoup(a["body_html"], "html.parser").get_text("\n\n", strip=True)
-        md += [
-            "---", f"## {a['title']}", f"*{a['excerpt']}*", "", body, "",
-            f"**Η γνώμη της {PERSONA}:** {a['opinion']}", "",
-            f"Πηγή: [{a['source_name']}]({a['source_url']}) ({html.escape(a['original_title'])})",
-            f"Tags: {', '.join(a.get('tags', []))} | Keyword: {a.get('focus_keyword', '')}", "",
-        ]
-    summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+        md += ["---", f"## {a['title']}"]
+        if a.get("wp_link"):
+            md.append(f"Στο site: {a['wp_link']}")
+        md += [f"*{a['excerpt']}*", "", body, "",
+               f"**Η γνώμη της {PERSONA}:** {a['opinion']}", "",
+               f"Πηγή: [{a['source_name']}]({a['source_url']}) ({html.escape(a['original_title'])})", ""]
     out = "\n".join(md)
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary_path:
         with open(summary_path, "a", encoding="utf-8") as f:
             f.write(out)
