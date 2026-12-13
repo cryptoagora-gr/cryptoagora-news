@@ -1,0 +1,50 @@
+name: Podcast
+
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Make a new episode even if today's exists"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-news
+  cancel-in-progress: false
+
+jobs:
+  podcast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          pip install feedparser requests beautifulsoup4 pillow
+      - name: Make episode
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          WP_URL: https://cryptoagora.gr
+          WP_USER: ${{ secrets.WP_USER }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+          WP_CATEGORY: ${{ vars.WP_CATEGORY }}
+          PODCAST_EMAIL: gilthannas+kristi@gmail.com
+          FEED_URL: ${{ vars.FEED_URL }}
+          FORCE: ${{ inputs.force }}
+        run: python podcast.py
+      - name: Save episode list and feed
+        if: always()
+        run: |
+          git config user.name "kristi-bot"
+          git config user.email "kristi-bot@users.noreply.github.com"
+          git add state/podcast.json docs/ 2>/dev/null || true
+          git diff --cached --quiet || git commit -m "Podcast episode"
+          git pull --rebase -q && git push
