@@ -22,15 +22,24 @@ API = "https://generativelanguage.googleapis.com/v1beta"
 MODELS = ["gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"]
 VOICES = [s.strip() for s in os.environ.get("VOICES", "Kore,Aoede,Despina,Sulafat").split(",") if s.strip()]
 
-STYLE = ("Διάβασε το παρακάτω σαν έμπειρη παρουσιάστρια ειδήσεων σε ελληνικό podcast. "
+PREFIX = os.environ.get("PREFIX", "kristi").strip() or "kristi"
+if PREFIX == "champos" and not os.environ.get("SAMPLE_TEXT", "").strip():
+    os.environ["SAMPLE_STYLE"] = ("Διάβασε το παρακάτω σαν έμπειρος παρουσιαστής ειδήσεων σε ελληνικό podcast. "
+                                  "Ζεστός, καθαρός και φυσικός τόνος, σταθερός ρυθμός, όχι βιαστικά.")
+    os.environ["SAMPLE_TEXT"] = ("Καλησπέρα, είμαι ο Χάμπος και αυτά είναι τα σημαντικότερα νέα του crypto για σήμερα. "
+        "Τα spot Bitcoin ETFs έκλεισαν την εβδομάδα με καθαρές εισροές πάνω από πεντακόσια εβδομήντα "
+        "εκατομμύρια δολάρια, μετά από έναν δύσκολο Νοέμβριο. Αντίθετα, τα αντίστοιχα κεφάλαια του Ethereum "
+        "συμπλήρωσαν έντεκα εβδομάδες με εκροές. Στο δεύτερο θέμα μας, μια διεύθυνση Bitcoin από το 2011 "
+        "ξύπνησε ξανά και μετέφερε πεντακόσια εξήντα οκτώ BTC. Όλα αυτά και περισσότερα, στο cryptoagora τελεία gr.")
+STYLE = os.environ.get("SAMPLE_STYLE", "").strip() or ("Διάβασε το παρακάτω σαν έμπειρη παρουσιάστρια ειδήσεων σε ελληνικό podcast. "
          "Ζεστός, καθαρός και φυσικός τόνος, σταθερός ρυθμός, όχι βιαστικά.")
-TEXT = ("Καλησπέρα, είμαι η Kristi και αυτά είναι τα σημαντικότερα νέα του crypto για σήμερα. "
+TEXT = os.environ.get("SAMPLE_TEXT", "").strip() or ("Καλησπέρα, είμαι η Kristi και αυτά είναι τα σημαντικότερα νέα του crypto για σήμερα. "
         "Τα spot Bitcoin ETFs έκλεισαν την εβδομάδα με καθαρές εισροές πάνω από πεντακόσια εβδομήντα "
         "εκατομμύρια δολάρια, μετά από έναν δύσκολο Νοέμβριο. Αντίθετα, τα αντίστοιχα κεφάλαια του Ethereum "
         "συμπλήρωσαν έντεκα εβδομάδες με εκροές. Στο δεύτερο θέμα μας, μια διεύθυνση Bitcoin από το 2011 "
         "ξύπνησε ξανά και μετέφερε πεντακόσια εξήντα οκτώ BTC. Όλα αυτά και περισσότερα, στο cryptoagora.gr.")
 
-report = ["## Δείγματα φωνής Kristi", ""]
+report = ["## Δείγματα φωνής", ""]
 
 
 def pcm_to_wav(pcm, rate=24000):
@@ -144,8 +153,8 @@ for v in VOICES:
         report += [f"  - {e}" for e in errs[-4:]]
         continue
     try:
-        mp3, dur = to_mp3(audio, f"kristi-voice-{v.lower()}")
-        url = upload(mp3, f"kristi-voice-{v.lower()}.mp3")
+        mp3, dur = to_mp3(audio, f"{PREFIX}-voice-{v.lower()}")
+        url = upload(mp3, f"{PREFIX}-voice-{v.lower()}.mp3")
         report.append(f"- **{v}**: {url}  (διάρκεια {float(dur):.1f}s, μοντέλο {used})")
         ok += 1
     except Exception as e:

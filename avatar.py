@@ -20,6 +20,20 @@ BASE = ("Photorealistic head and shoulders portrait of Kristi, a fictional AI ne
         "professional but modern style. Soft studio lighting. Background: dark navy blue with subtle warm gold "
         "bokeh lights, matching a navy and gold brand. Square 1:1 framing, face centered with headroom, "
         "sharp focus, natural skin texture, no text, no logos, no watermark.")
+MALE = os.environ.get("AVATAR_GENDER", "") == "male"
+if MALE:
+    BASE = ("Photorealistic head and shoulders portrait of Champos, a fictional AI news presenter for a Greek crypto "
+            "news website. He is an invented person and must not resemble any real celebrity or public figure. "
+            "Greek man around 35 years old, warm confident friendly expression, looking at the camera, "
+            "professional but modern style. Soft studio lighting. Background: dark navy blue with subtle warm gold "
+            "bokeh lights, matching a navy and gold brand. Square 1:1 framing, face centered with headroom, "
+            "sharp focus, natural skin texture, no text, no logos, no watermark.")
+LOOKS_M = [
+    "Short dark brown hair, neat short beard, navy blazer over a white open collar shirt.",
+    "Short black hair, clean shaven, charcoal suit with no tie, subtle smile.",
+    "Wavy dark hair, light stubble, black crew neck sweater under a navy jacket, approachable.",
+    "Short salt and pepper hair, trimmed beard, light blue shirt and navy blazer, experienced anchor look.",
+]
 LOOKS = [
     "Shoulder length dark brown hair, navy blazer over a white top, small gold earrings.",
     "Long wavy black hair, charcoal turtleneck, subtle smile, slightly modern editorial look.",
@@ -71,7 +85,7 @@ if not model:
 else:
     os.makedirs("docs/avatar", exist_ok=True)
     ok = 0
-    for i, look in enumerate(LOOKS, 1):
+    for i, look in enumerate(LOOKS_M if MALE else LOOKS, 1):
         data, err = generate(model, BASE + " " + look)
         if not data:
             lines.append(f"- Επιλογή {i}: αποτυχία ({err})")
@@ -80,7 +94,7 @@ else:
         side = min(img.size)
         img = img.crop(((img.width - side) // 2, (img.height - side) // 2,
                         (img.width + side) // 2, (img.height + side) // 2)).resize((1024, 1024))
-        path = f"docs/avatar/kristi-option-{i}.jpg"
+        path = f"docs/avatar/{'champos' if MALE else 'kristi'}-option-{i}.jpg"
         img.save(path, "JPEG", quality=90)
         lines.append(f"- Επιλογή {i}: {path}")
         ok += 1
