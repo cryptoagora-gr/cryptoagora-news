@@ -146,8 +146,14 @@ PROMPT = """Είσαι η {persona}, η AI δημοσιογράφος του cry
 8. Για κατηγορίες, έρευνες, hacks ή δικαστικές υποθέσεις, γράψε "σύμφωνα με" την πηγή και μην παρουσιάζεις ισχυρισμούς ως αποδεδειγμένα γεγονότα.
 9. Στο τέλος, ενότητα "Η γνώμη της {persona}": 2 έως 4 προτάσεις με έξυπνη, λίγο καυστική ματιά. Σχολιάζει την είδηση και τι σημαίνει για τον αναγνώστη. ΔΕΝ κατηγορεί και ΔΕΝ γενικεύει αρνητικά για εταιρείες, coins ή πρόσωπα πέρα από όσα λέει η πηγή. Χωρίς προβλέψεις τιμής.
 
+Πρώτα κρίνε την είδηση:
+"crypto_relevant": true μόνο αν το κύριο θέμα είναι crypto, blockchain, Web3, stablecoins ή ρυθμίσεις/αγορές που αφορούν άμεσα τα crypto. Αλλιώς false.
+"sensitive": true αν το κύριο θέμα αφορά αυτοκτονία, αυτοτραυματισμό, θάνατο ή βία κατά προσώπων, ή εθισμό στον τζόγο. Αλλιώς false.
+
 Επίστρεψε ΜΟΝΟ JSON με αυτά τα πεδία:
 {{
+  "crypto_relevant": true,
+  "sensitive": false,
   "title": "ελκυστικός τίτλος έως 90 χαρακτήρες",
   "excerpt": "περίληψη 1 έως 2 προτάσεων για meta description, έως 155 χαρακτήρες",
   "body_html": "το σώμα σε απλό HTML με <p>, <h2>, <ul>/<li>, <strong>. Χωρίς <h1>.",
@@ -216,7 +222,7 @@ def main():
     log(f"[model] using {model}")
     items = fetch_items()
     log(f"[feed] {len(items)} recent items")
-    chosen = pick(items, COUNT)
+    chosen = pick(items, COUNT + 3)  # extra candidates in case some get skipped
     if not chosen:
         sys.exit("No recent news found.")
 
@@ -232,6 +238,15 @@ def main():
         except Exception as e:
             log(f"[story] skipped: {type(e).__name__}: {str(e)[:200]}")
             continue
+        if art.get("crypto_relevant") is False:
+            log("[story] skipped: not about crypto")
+            continue
+        if art.get("sensitive") is True:
+            log("[story] skipped: sensitive topic")
+            continue
+        stiff = [w for w in ("συγκεκριμέν", "εν λόγω", "στο επίκεντρο") if w in art.get("body_html", "")]
+        if stiff:
+            log(f"[style] stiff phrasing left: {stiff}")
         for k in ("title", "excerpt", "body_html", "opinion"):
             art[k] = clean(art.get(k, ""))
         art["source_name"] = it["source"]
@@ -239,6 +254,8 @@ def main():
         art["original_title"] = it["title"]
         results.append(art)
         log(f"[ok] {art['title']}")
+        if len(results) >= COUNT:
+            break
 
     if not results:
         sys.exit("No article was written. See [gemini] lines above.")
