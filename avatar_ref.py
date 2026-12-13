@@ -15,11 +15,13 @@ REF = os.environ.get("REF_PHOTO_B64", "").strip()
 API = "https://generativelanguage.googleapis.com/v1beta"
 MODEL = os.environ.get("IMAGE_MODEL", "gemini-3-pro-image-preview")
 
-BASE = ("Using the woman in the reference photo, create a photorealistic head and shoulders portrait of the SAME "
-        "woman as she would have looked at about 25 years old. Keep her facial identity recognizable: same face "
-        "shape, eyes, nose, smile and features, but youthful 25 year old skin, no wrinkles. She is the presenter "
-        "of a Greek crypto news website. Warm confident friendly expression, looking at the camera. Soft studio "
-        "lighting. Background: dark navy blue with subtle warm gold bokeh lights. Square 1:1 framing, face "
+BASE = ("Reverse age transformation. The reference photo shows a woman in her sixties. Create a photorealistic "
+        "head and shoulders portrait of HER AS A 25 YEAR OLD YOUNG WOMAN, as if photographed 35 years earlier. "
+        "She must clearly look like a woman in her mid twenties: smooth youthful skin with no wrinkles, no "
+        "fine lines, no crow's feet, no nasolabial folds, firm jawline, fuller youthful cheeks, bright eyes, "
+        "youthful lips. Keep her recognizable family resemblance: same eye shape, nose, face shape and smile. "
+        "She is the presenter of a Greek crypto news website. Warm friendly expression, looking at the camera. "
+        "Soft studio lighting. Background: dark navy blue with subtle warm gold bokeh lights. Square 1:1, face "
         "centered with headroom, sharp focus, natural skin texture, no text, no logos, no watermark.")
 LOOKS = [
     "Blonde wavy hair to the shoulders, navy blazer over a white top, small gold earrings.",
@@ -63,8 +65,8 @@ else:
         side = min(img.size)
         img = img.crop(((img.width - side) // 2, (img.height - side) // 2,
                         (img.width + side) // 2, (img.height + side) // 2)).resize((1024, 1024))
-        img.save(f"docs/avatar/kristi-young-{i}.jpg", "JPEG", quality=90)
-        lines.append(f"- Επιλογή {i}: docs/avatar/kristi-young-{i}.jpg")
+        img.save(f"docs/avatar/kristi-25-{i}.jpg", "JPEG", quality=90)
+        lines.append(f"- Επιλογή {i}: docs/avatar/kristi-25-{i}.jpg")
         ok += 1
 
 out = "\n".join(lines) + "\n"
