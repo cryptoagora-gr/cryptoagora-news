@@ -2,6 +2,15 @@ name: Avatar from reference
 
 on:
   workflow_dispatch:
+    inputs:
+      ref_file:
+        description: "Use this repo image as reference instead of the secret photo"
+        required: false
+        default: ""
+      out_prefix:
+        description: "Output file prefix"
+        required: false
+        default: "kristi-25"
 
 permissions:
   contents: write
@@ -24,6 +33,8 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           REF_PHOTO_B64: ${{ secrets.REF_PHOTO_B64 }}
+          REF_FILE: ${{ inputs.ref_file }}
+          OUT_PREFIX: ${{ inputs.out_prefix }}
       - name: Save images
         if: always()
         run: |
