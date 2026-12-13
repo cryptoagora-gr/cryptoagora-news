@@ -31,6 +31,8 @@ jobs:
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
           WP_CATEGORY: ${{ vars.WP_CATEGORY }}
           PUBLISH: ${{ vars.PUBLISH || 'false' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ vars.TELEGRAM_CHAT_ID }}
           ARTICLE_COUNT: "2"
           MAX_PER_DAY: "12"
         run: python news_engine.py
