@@ -2,6 +2,11 @@ name: Avatar options
 
 on:
   workflow_dispatch:
+    inputs:
+      gender:
+        description: "female or male"
+        required: false
+        default: "female"
 
 permissions:
   contents: write
@@ -23,6 +28,7 @@ jobs:
       - run: python avatar.py
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          AVATAR_GENDER: ${{ inputs.gender }}
       - name: Save images
         if: always()
         run: |

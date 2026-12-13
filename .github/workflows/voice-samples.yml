@@ -7,6 +7,18 @@ on:
         description: "Voices (comma separated)"
         required: false
         default: "Kore,Aoede,Despina,Sulafat"
+      prefix:
+        description: "File prefix"
+        required: false
+        default: "kristi"
+      text:
+        description: "Sample text"
+        required: false
+        default: ""
+      style:
+        description: "Style instruction"
+        required: false
+        default: ""
 
 jobs:
   samples:
@@ -27,3 +39,6 @@ jobs:
           WP_USER: ${{ secrets.WP_USER }}
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
           VOICES: ${{ inputs.voices }}
+          PREFIX: ${{ inputs.prefix }}
+          SAMPLE_TEXT: ${{ inputs.text }}
+          SAMPLE_STYLE: ${{ inputs.style }}
