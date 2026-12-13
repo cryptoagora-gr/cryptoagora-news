@@ -159,8 +159,11 @@ PROMPT = """Είσαι η {persona}, η AI δημοσιογράφος του cry
   "body_html": "το σώμα σε απλό HTML με <p>, <h2>, <ul>/<li>, <strong>. Χωρίς <h1>.",
   "opinion": "η γνώμη της {persona} ως απλό κείμενο",
   "tags": ["3 έως 5 tags στα ελληνικά ή διεθνείς όρους"],
-  "focus_keyword": "μία κύρια λέξη κλειδί για SEO"
+  "focus_keyword": "η κύρια φράση αναζήτησης (2 έως 4 λέξεις) που θα έγραφε ένας Έλληνας στη Google για αυτή την είδηση",
+  "topic": "ΕΝΑ από: bitcoin, ethereum, altcoins, security, regulation, markets, defi, stablecoins, tech"
 }}
+
+SEO: η focus_keyword πρέπει να υπάρχει αυτούσια στον τίτλο, στην πρώτη πρόταση του σώματος και στο excerpt.
 
 ΠΗΓΗ: {source}
 ΤΙΤΛΟΣ: {title}
@@ -299,8 +302,10 @@ def wp_publish(a):
         "excerpt": a["excerpt"],
         "status": "publish",
     }
+    topic = classify_topic(a["title"] + " " + a.get("excerpt", ""), a.get("topic"))
+    a["topic"] = topic
     try:
-        payload["featured_media"] = wp_upload_cover(a["title"], slug)
+        payload["featured_media"] = wp_upload_cover(a["title"], slug, topic)
     except Exception as e:
         log(f"[wp] cover image failed, publishing without it: {str(e)[:200]}")
     if WP_CATEGORY:
@@ -310,7 +315,28 @@ def wp_publish(a):
     if r.status_code not in (200, 201):
         raise RuntimeError(f"WordPress HTTP {r.status_code}: {r.text[:300]}")
     data = r.json()
+    set_seo(data.get("id"), a.get("focus_keyword", ""), a.get("excerpt", ""))
     return data.get("id"), data.get("link")
+
+
+def set_seo(post_id, keyword, description):
+    """Fill Rank Math focus keyword and meta description."""
+    meta = {}
+    if keyword:
+        meta["rank_math_focus_keyword"] = keyword.strip()[:80]
+    if description:
+        meta["rank_math_description"] = description.strip()[:160]
+    if not (post_id and meta):
+        return False
+    try:
+        r = requests.post(f"{WP_URL}/wp-json/rankmath/v1/updateMeta",
+                          json={"objectType": "post", "objectID": int(post_id), "meta": meta},
+                          auth=(WP_USER, WP_APP_PASSWORD), headers=UA, timeout=30)
+        log(f"[seo] post #{post_id} rank math -> HTTP {r.status_code}")
+        return r.status_code in (200, 201)
+    except Exception as e:
+        log(f"[seo] failed for #{post_id}: {e}")
+        return False
 
 
 
@@ -360,31 +386,92 @@ def _wrap_px(text, font, max_w):
     return lines
 
 
-def make_cover(title):
+TOPICS = {
+    "bitcoin":     ((247, 147, 26), "BTC",  "BITCOIN"),
+    "ethereum":    ((140, 140, 255), "Ξ",   "ETHEREUM"),
+    "altcoins":    ((20, 241, 149), "◎",   "ALTCOINS"),
+    "security":    ((255, 82, 82), "⚠",    "ΑΣΦΑΛΕΙΑ"),
+    "regulation":  ((76, 155, 255), "⚖",   "ΡΥΘΜΙΣΕΙΣ"),
+    "markets":     ((34, 197, 94), "▲",    "ΑΓΟΡΕΣ"),
+    "defi":        ((34, 211, 238), "⬢",   "DEFI"),
+    "stablecoins": ((212, 162, 76), "$",   "STABLECOINS"),
+    "tech":        ((167, 139, 250), "⚙",  "ΤΕΧΝΟΛΟΓΙΑ"),
+}
+TOPIC_WORDS = [
+    ("security", r"hack|exploit|drain|stolen|κλοπ|χάκ|χακ|επίθεσ|ευπάθει|scam|απάτ|phishing|breach"),
+    ("regulation", r"sec\b|cftc|mica|ρυθμισ|νόμο|νομοσχ|κανονισ|δικαστ|court|lawsuit|regulat|esma|φορολ|tax"),
+    ("stablecoins", r"stablecoin|usdt|usdc|tether|circle"),
+    ("defi", r"defi|uniswap|aave|lending|liquidity|dex\b|yield"),
+    ("ethereum", r"ethereum|\beth\b|vitalik|ether\b"),
+    ("bitcoin", r"bitcoin|\bbtc\b|satoshi|lightning|taproot"),
+    ("markets", r"etf|τιμή|price|αγορ|market|rally|πτώσ|άνοδ|inflow|εκροή|εισροή|θεσμικ"),
+    ("tech", r"quantum|κβαντ|\bai\b|τεχνητή|upgrade|αναβάθμισ|protocol"),
+    ("altcoins", r"solana|xrp|cardano|dogecoin|altcoin|memecoin|bnb|avalanche|polkadot"),
+]
+
+
+def classify_topic(text, hint=None):
+    if hint in TOPICS:
+        return hint
+    t = (text or "").lower()
+    for topic, pat in TOPIC_WORDS:
+        if re.search(pat, t):
+            return topic
+    return "markets"
+
+
+def _draw_btc(d, cx, cy, size, color):
+    from PIL import ImageFont
+    f = ImageFont.truetype(FONT_BOLD, size)
+    w = d.textlength("B", font=f)
+    x, y = cx - w / 2, cy - size * 0.62
+    bar = max(6, size // 14)
+    for dx in (w * 0.30, w * 0.58):
+        d.rectangle([x + dx, y - size * 0.10, x + dx + bar, y + size * 1.25], fill=color)
+    d.text((x, y), "B", font=f, fill=color)
+
+
+def make_cover(title, topic="markets"):
     from PIL import Image, ImageDraw, ImageFont
+    accent, glyph, label = TOPICS.get(topic, TOPICS["markets"])
     W, H = 1200, 630
     img = Image.new("RGB", (W, H), (10, 21, 36))
-    glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    g = ImageDraw.Draw(glow)
-    for k, r in enumerate((430, 340, 250)):
-        g.ellipse([W - 170 - r, 120 - r, W - 170 + r, 120 + r], outline=(212, 164, 66, 70 - k * 15), width=3)
-    img.paste(glow, (0, 0), glow)
+    layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    g = ImageDraw.Draw(layer)
+    cx, cy = W - 210, 300
+    for k, r in enumerate((330, 255, 180)):
+        g.ellipse([cx - r, cy - r, cx + r, cy + r], outline=accent + (60 - k * 12,), width=3)
+    g.ellipse([cx - 150, cy - 150, cx + 150, cy + 150], fill=accent + (28,))
+    gcol = accent + (150,)
+    if glyph == "BTC":
+        _draw_btc(g, cx, cy, 230, gcol)
+    else:
+        gf = ImageFont.truetype(FONT_BOLD, 220)
+        gw = g.textlength(glyph, font=gf)
+        g.text((cx - gw / 2, cy - 140), glyph, font=gf, fill=gcol)
+    img.paste(layer, (0, 0), layer)
+    shade = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(shade)
+    for x in range(0, 860, 4):  # left fade so the title stays readable over the symbol
+        sd.line([(x, 0), (x, H)], fill=(10, 21, 36, 235 if x < 640 else int(235 * (860 - x) / 220)))
+    img.paste(shade, (0, 0), shade)
     d = ImageDraw.Draw(img)
-    d.rectangle([0, H - 10, W, H], fill=(212, 164, 66))
-    tag = ImageFont.truetype(FONT_BOLD, 26)
-    d.rounded_rectangle([70, 64, 70 + d.textlength("ΕΙΔΗΣΕΙΣ", font=tag) + 40, 112], radius=24, fill=(212, 164, 66))
-    d.text((90, 72), "ΕΙΔΗΣΕΙΣ", font=tag, fill=(10, 21, 36))
-    max_w = W - 140
-    for size in range(66, 34, -4):
+    d.rectangle([0, H - 10, W, H], fill=accent)
+    tag = ImageFont.truetype(FONT_BOLD, 24)
+    tw = d.textlength(label, font=tag)
+    d.rounded_rectangle([70, 64, 70 + tw + 40, 110], radius=23, fill=accent)
+    d.text((90, 72), label, font=tag, fill=(10, 21, 36))
+    max_w = 780
+    for size in range(62, 30, -4):
         f = ImageFont.truetype(FONT_BOLD, size)
         lines = _wrap_px(title, f, max_w)
-        if len(lines) <= 4 and all(f.getlength(l) <= max_w for l in lines):
+        if len(lines) <= 5:
             break
-    lines = lines[:4]
+    lines = lines[:5]
     step = int(size * 1.22)
-    y = 150 + (4 * step - len(lines) * step) // 2
+    y = 150 + (5 * step - len(lines) * step) // 2
     for i, line in enumerate(lines):
-        d.text((70, y), line, font=f, fill=(240, 196, 98) if i == 0 else (255, 255, 255))
+        d.text((70, y), line, font=f, fill=(255, 255, 255) if i else tuple(min(255, c + 30) for c in accent))
         y += step
     small = ImageFont.truetype(FONT_REG, 26)
     d.text((70, H - 70), "Kristi AI  ·  cryptoagora.gr", font=small, fill=(170, 182, 200))
@@ -393,8 +480,8 @@ def make_cover(title):
     return buf.getvalue()
 
 
-def wp_upload_cover(title, slug):
-    data = make_cover(title)
+def wp_upload_cover(title, slug, topic="markets"):
+    data = make_cover(title, topic)
     r = requests.post(
         f"{WP_URL}/wp-json/wp/v2/media", data=data, auth=(WP_USER, WP_APP_PASSWORD), timeout=60,
         headers={**UA, "Content-Type": "image/jpeg",
@@ -409,12 +496,15 @@ def wp_upload_cover(title, slug):
 
 
 def backfill(state):
-    """Give Kristi's recent posts a cover image and a Latin slug if they lack them."""
-    ids = [p["wp_id"] for p in state.get("published", [])[-20:] if p.get("wp_id")]
-    for pid in ids:
+    """Bring Kristi's recent posts up to date: topic cover image and Latin slug."""
+    changed = False
+    for entry in state.get("published", [])[-20:]:
+        pid = entry.get("wp_id")
+        if not pid:
+            continue
         try:
             r = requests.get(f"{WP_URL}/wp-json/wp/v2/posts/{pid}",
-                             params={"context": "edit", "_fields": "id,title,slug,featured_media"},
+                             params={"context": "edit", "_fields": "id,title,slug,featured_media,excerpt"},
                              auth=(WP_USER, WP_APP_PASSWORD), headers=UA, timeout=30)
             if r.status_code != 200:
                 log(f"[backfill] cannot read #{pid}: HTTP {r.status_code}")
@@ -424,10 +514,14 @@ def backfill(state):
             log(f"[backfill] cannot read #{pid}: {e}")
             continue
         title = BeautifulSoup(p["title"].get("raw") or p["title"].get("rendered", ""), "html.parser").get_text()
+        excerpt = BeautifulSoup((p.get("excerpt") or {}).get("raw", ""), "html.parser").get_text()
         upd = {}
-        if not p.get("featured_media"):
+        if not p.get("featured_media") or entry.get("cover_v", 1) < 2:
+            topic = classify_topic(title + " " + excerpt, entry.get("topic"))
             try:
-                upd["featured_media"] = wp_upload_cover(title, make_slug(title))
+                upd["featured_media"] = wp_upload_cover(title, make_slug(title), topic)
+                entry["cover_v"], entry["topic"] = 2, topic
+                changed = True
             except Exception as e:
                 log(f"[backfill] cover failed for #{pid}: {e}")
         slug = p.get("slug", "")
@@ -437,6 +531,8 @@ def backfill(state):
             r = requests.post(f"{WP_URL}/wp-json/wp/v2/posts/{pid}", json=upd,
                               auth=(WP_USER, WP_APP_PASSWORD), headers=UA, timeout=30)
             log(f"[backfill] post #{pid} {sorted(upd)} -> HTTP {r.status_code}")
+    if changed:
+        save_state(state)
 
 
 # ---------------- main ----------------
@@ -530,7 +626,8 @@ def main():
             state["published"].append({
                 "date": datetime.now(timezone.utc).isoformat(timespec="minutes"),
                 "source_url": it["link"], "original_title": it["title"],
-                "wp_id": post_id, "wp_link": link,
+                "wp_id": post_id, "wp_link": link, "cover_v": 2, "seo": True,
+                "focus_keyword": art.get("focus_keyword", ""), "topic": art.get("topic"),
             })
             save_state(state)
             log(f"[wp] published #{post_id}: {link}")
