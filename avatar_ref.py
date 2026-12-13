@@ -16,6 +16,8 @@ REF_FILE = os.environ.get("REF_FILE", "").strip()
 if REF_FILE and os.path.exists(REF_FILE):
     REF = base64.b64encode(open(REF_FILE, "rb").read()).decode()
 OUT = os.environ.get("OUT_PREFIX", "kristi-25")
+EXTRA_REFS = [f for f in os.environ.get("REF_FILES", "").split(",") if f.strip() and os.path.exists(f.strip())]
+SAME = os.environ.get("REF_MODE", "") == "same"
 API = "https://generativelanguage.googleapis.com/v1beta"
 MODEL = os.environ.get("IMAGE_MODEL", "gemini-3-pro-image-preview")
 
@@ -27,7 +29,18 @@ BASE = ("Reverse age transformation. The reference photo shows an older woman. C
         "She is the presenter of a Greek crypto news website. Warm friendly expression, looking at the camera. "
         "Soft studio lighting. Background: dark navy blue with subtle warm gold bokeh lights. Square 1:1, face "
         "centered with headroom, sharp focus, natural skin texture, no text, no logos, no watermark.")
-LOOKS = [
+if SAME:
+    BASE = ("Using the man in the reference photos, create a photorealistic head and shoulders portrait of the SAME "
+            "man. Keep his identity exactly: same face, hairstyle, beard, eyes, nose and smile. He is the presenter "
+            "of a Greek crypto news website, looking straight at the camera with a warm confident smile. Soft "
+            "studio lighting. Background: dark navy blue with subtle warm gold bokeh lights. Square 1:1, face "
+            "centered with headroom, sharp focus, natural skin texture, no text, no logos, no watermark.")
+    LOOKS = [
+        "Black short sleeve shirt with a gold chain, like in the reference.",
+        "Navy blazer over a black shirt, small gold chain, news anchor look.",
+        "Black shirt, slightly turned shoulders, studio presenter pose.",
+    ]
+LOOKS_F = [
     "Blonde wavy hair to the shoulders, navy blazer over a white top, small gold earrings.",
     "Blonde hair in a soft elegant updo with a few loose curls, navy satin top, delicate earrings.",
     "Long blonde wavy hair worn down, black blazer, thin gold necklace, modern news anchor look.",
@@ -36,7 +49,11 @@ LOOKS = [
 
 def generate(prompt):
     last = ""
-    parts = [{"inlineData": {"mimeType": "image/jpeg", "data": REF}}, {"text": prompt}]
+    parts = [{"inlineData": {"mimeType": "image/jpeg", "data": REF}}] if REF else []
+    for f in EXTRA_REFS:
+        mime = "image/png" if f.strip().endswith(".png") else "image/jpeg"
+        parts.append({"inlineData": {"mimeType": mime, "data": base64.b64encode(open(f.strip(), "rb").read()).decode()}})
+    parts.append({"text": prompt})
     for modalities in (["IMAGE"], ["TEXT", "IMAGE"]):
         body = {"contents": [{"parts": parts}],
                 "generationConfig": {"responseModalities": modalities, "imageConfig": {"aspectRatio": "1:1"}}}
@@ -56,11 +73,11 @@ def generate(prompt):
 
 lines = ["## Avatar Kristi (από φωτογραφία αναφοράς)", "", f"Μοντέλο: `{MODEL}`", ""]
 ok = 0
-if not REF:
+if not REF and not EXTRA_REFS:
     lines.append("Λείπει το secret REF_PHOTO_B64")
 else:
     os.makedirs("docs/avatar", exist_ok=True)
-    for i, look in enumerate(LOOKS, 1):
+    for i, look in enumerate(LOOKS if SAME else LOOKS_F, 1):
         data, err = generate(BASE + " " + look)
         if not data:
             lines.append(f"- Επιλογή {i}: αποτυχία ({err})")
