@@ -1,0 +1,29 @@
+name: Voice samples
+
+on:
+  workflow_dispatch:
+    inputs:
+      voices:
+        description: "Voices (comma separated)"
+        required: false
+        default: "Kore,Aoede,Despina,Sulafat"
+
+jobs:
+  samples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install requests
+      - run: python voice_samples.py
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          WP_URL: https://cryptoagora.gr
+          WP_USER: ${{ secrets.WP_USER }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+          VOICES: ${{ inputs.voices }}
