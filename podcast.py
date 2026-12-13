@@ -1,0 +1,333 @@
+"""Kristi daily podcast: script from today's Kristi articles, Greek TTS (voice Kore), mp3 on WordPress, RSS feed.
+
+Env: GEMINI_API_KEY, WP_URL, WP_USER, WP_APP_PASSWORD, WP_CATEGORY,
+     PODCAST_EMAIL (owner email for the feed), FEED_URL (public URL where docs/feed.xml is served, optional)
+Files: state/podcast.json (episodes + cover url), docs/feed.xml, docs/cover.jpg
+"""
+import io
+import json
+import os
+import re
+import subprocess
+import time
+import wave
+from datetime import datetime, timedelta, timezone
+from email.utils import format_datetime
+from xml.sax.saxutils import escape
+from zoneinfo import ZoneInfo
+
+import requests
+from bs4 import BeautifulSoup
+
+import news_engine as ne
+from news_engine import log, write_run_report
+
+STATE = "state/podcast.json"
+VOICE = os.environ.get("PODCAST_VOICE", "Kore").strip()
+TTS_MODELS = ["gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"]
+SHOW_TITLE = os.environ.get("PODCAST_TITLE", "Crypto Ειδήσεις με την Kristi").strip()
+SHOW_DESC = ("Κάθε πρωί, η Kristi, η AI δημοσιογράφος του cryptoagora.gr, σου λέει σε λίγα λεπτά τα σημαντικότερα "
+             "νέα του crypto στα ελληνικά. Τα επεισόδια δημιουργούνται αυτόματα με τεχνητή νοημοσύνη από "
+             "δημοσιευμένες πηγές και δεν αποτελούν επενδυτική συμβουλή.")
+EMAIL = os.environ.get("PODCAST_EMAIL", "").strip()
+FEED_URL = os.environ.get("FEED_URL", "").strip()
+SITE = "https://cryptoagora.gr"
+STYLE = ("Διάβασε το παρακάτω σαν έμπειρη παρουσιάστρια ειδήσεων σε ελληνικό podcast. "
+         "Ζεστός, καθαρός και φυσικός τόνος, σταθερός ρυθμός, όχι βιαστικά.")
+
+DAYS = ["Δευτέρα", "Τρίτη", "Τετάρτη", "Πέμπτη", "Παρασκευή", "Σάββατο", "Κυριακή"]
+MONTHS = ["Ιανουαρίου", "Φεβρουαρίου", "Μαρτίου", "Απριλίου", "Μαΐου", "Ιουνίου", "Ιουλίου",
+          "Αυγούστου", "Σεπτεμβρίου", "Οκτωβρίου", "Νοεμβρίου", "Δεκεμβρίου"]
+
+SCRIPT_PROMPT = """Είσαι η Kristi, η AI δημοσιογράφος του cryptoagora.gr. Γράψε το σενάριο για το σημερινό
+επεισόδιο του καθημερινού σου podcast με τα νέα του crypto. Θα το διαβάσει φωνή AI, άρα γράφεις για ΑΚΟΥΣΜΑ.
+
+Κανόνες:
+1. Χρησιμοποίησε ΜΟΝΟ στοιχεία από τα άρθρα παρακάτω. Μην προσθέτεις τίποτα που δεν γράφουν.
+2. Διάλεξε τα 4 έως 5 σημαντικότερα θέματα, με το πιο σημαντικό πρώτο. Αν δύο άρθρα λένε το ίδιο θέμα, ένωσέ τα.
+3. Μήκος: 550 έως 700 λέξεις συνολικά.
+4. Φυσικός προφορικός λόγος, σαν να μιλάς σε φίλο που ξέρει λίγα από crypto. Μικρές προτάσεις. Ομαλές μεταβάσεις
+   ανάμεσα στα θέματα ("Πάμε τώρα στο...", "Και κάτι ακόμα..."), όχι επαναλαμβανόμενες.
+5. ΑΠΑΓΟΡΕΥΟΝΤΑΙ: παύλες (—, –, " - "), σύμβολα ($, €, %, &, #), συντομογραφίες (εκατ., δισ., π.χ., κ.λπ.),
+   markdown, εισαγωγικά, emoji. Γράψε "570 εκατομμύρια δολάρια", "12 τοις εκατό", "για παράδειγμα".
+6. Τους διεθνείς όρους (Bitcoin, Ethereum, ETF, stablecoin) γράψ' τους όπως είναι. Το site το γράφεις πάντα
+   "cryptoagora τελεία gr".
+7. Για κατηγορίες, hacks ή έρευνες: "σύμφωνα με". Καμία επενδυτική συμβουλή, καμία πρόβλεψη τιμής.
+8. Ξεκίνα ακριβώς με: "Καλημέρα, είμαι η Kristi και αυτά είναι τα νέα του crypto για σήμερα, {date}."
+   Μετά μια πρόταση με το τι θα ακούσουμε.
+9. Κλείσε με: "Τα πλήρη άρθρα με τις πηγές τους θα τα βρεις στο cryptoagora τελεία gr. Θυμήσου ότι τίποτα
+   από όσα άκουσες δεν αποτελεί επενδυτική συμβουλή. Τα λέμε αύριο."
+
+Επίστρεψε ΜΟΝΟ JSON:
+{{
+  "title": "τίτλος επεισοδίου έως 80 χαρακτήρες, με το κύριο θέμα της ημέρας",
+  "description": "περιγραφή 2 έως 3 προτάσεων για τις εφαρμογές podcast",
+  "paragraphs": ["η εισαγωγή", "θέμα 1", "θέμα 2", "...", "το κλείσιμο"]
+}}
+
+ΑΡΘΡΑ:
+{articles}
+"""
+
+
+# ---------------- state ----------------
+def load():
+    try:
+        with open(STATE, encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {"episodes": [], "cover_url": ""}
+
+
+def save(st):
+    os.makedirs("state", exist_ok=True)
+    with open(STATE, "w", encoding="utf-8") as f:
+        json.dump(st, f, ensure_ascii=False, indent=2)
+
+
+# ---------------- articles ----------------
+def recent_articles(hours=26):
+    after = (datetime.now(timezone.utc) - timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%S")
+    r = requests.get(f"{ne.WP_URL}/wp-json/wp/v2/posts",
+                     params={"categories": ne.WP_CATEGORY, "after": after, "per_page": 15,
+                             "_fields": "title,excerpt,content,link,date"}, headers=ne.UA, timeout=30)
+    r.raise_for_status()
+    out = []
+    for p in r.json():
+        soup = BeautifulSoup(p["content"]["rendered"], "html.parser")
+        for tag in soup.select(".ai-disclosure, .ca-affiliate"):
+            tag.decompose()
+        text = soup.get_text("\n", strip=True)
+        text = text.split("Πηγή:")[0]
+        out.append({"title": BeautifulSoup(p["title"]["rendered"], "html.parser").get_text(),
+                    "text": text[:3000], "link": p["link"]})
+    return out
+
+
+SYMBOLS = [(r"\s*%", " τοις εκατό"), (r"\$\s*", ""), (r"€\s*", ""), (r"\bεκατ\.", "εκατομμύρια"),
+           (r"\bδισ\.", "δισεκατομμύρια"), (r"[\"«»“”*#]", "")]
+
+
+def speakable(s):
+    s = ne.clean(s)
+    for pat, rep in SYMBOLS:
+        s = re.sub(pat, rep, s)
+    return re.sub(r"\s{2,}", " ", s).strip()
+
+
+# ---------------- TTS ----------------
+def tts_chunk(text):
+    body = {"contents": [{"parts": [{"text": STYLE + "\n\n" + text}]}],
+            "generationConfig": {"responseModalities": ["AUDIO"],
+                                 "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": VOICE}}}}}
+    last = ""
+    for model in TTS_MODELS:
+        for attempt in range(3):
+            try:
+                r = requests.post(f"{ne.API_ROOT}/models/{model}:generateContent",
+                                  headers={"x-goog-api-key": ne.API_KEY}, json=body, timeout=300)
+            except requests.RequestException as e:
+                last = f"{model}: {type(e).__name__}"
+                time.sleep(10)
+                continue
+            if r.status_code == 200:
+                for part in r.json().get("candidates", [{}])[0].get("content", {}).get("parts", []):
+                    inline = part.get("inlineData") or part.get("inline_data")
+                    if inline and inline.get("data"):
+                        import base64
+                        raw = base64.b64decode(inline["data"])
+                        mime = inline.get("mimeType", "")
+                        if raw.startswith(b"RIFF"):
+                            with wave.open(io.BytesIO(raw)) as w:
+                                return w.readframes(w.getnframes()), w.getframerate()
+                        rate = int(re.search(r"rate=(\d+)", mime).group(1)) if "rate=" in mime else 24000
+                        return raw, rate
+                last = f"{model}: no audio"
+            else:
+                last = f"{model}: HTTP {r.status_code} {r.text[:120]}"
+                if r.status_code in (429, 500, 503):
+                    time.sleep(15 * (attempt + 1))
+                    continue
+            break
+    raise RuntimeError(f"TTS failed: {last}")
+
+
+def chunks(paragraphs, limit=900):
+    out, cur = [], ""
+    for p in paragraphs:
+        if cur and len(cur) + len(p) > limit:
+            out.append(cur)
+            cur = p
+        else:
+            cur = (cur + "\n\n" + p).strip()
+    if cur:
+        out.append(cur)
+    return out
+
+
+def synthesize(paragraphs, wav_path):
+    pcm, rate = b"", 24000
+    for i, c in enumerate(chunks(paragraphs), 1):
+        t0 = time.time()
+        data, rate = tts_chunk(c)
+        log(f"[tts] chunk {i}: {len(c)} chars -> {len(data) / (2 * rate):.1f}s audio in {time.time() - t0:.0f}s")
+        pcm += data + b"\x00\x00" * int(rate * 0.6)
+    with wave.open(wav_path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(pcm)
+    return len(pcm) / (2 * rate)
+
+
+def to_mp3(wav_path, mp3_path, title):
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav_path, "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
+                    "-ac", "1", "-ar", "44100", "-b:a", "64k", "-metadata", f"title={title}",
+                    "-metadata", f"artist=Kristi AI", "-metadata", f"album={SHOW_TITLE}", mp3_path], check=True)
+
+
+# ---------------- WordPress ----------------
+def wp_upload(data, filename, mime):
+    r = requests.post(f"{ne.WP_URL}/wp-json/wp/v2/media", data=data, auth=(ne.WP_USER, ne.WP_APP_PASSWORD),
+                      headers={**ne.UA, "Content-Type": mime,
+                               "Content-Disposition": f'attachment; filename="{filename}"'}, timeout=180)
+    if r.status_code not in (200, 201):
+        raise RuntimeError(f"WP upload HTTP {r.status_code} {r.text[:150]}")
+    return r.json()["source_url"]
+
+
+# ---------------- cover art ----------------
+def make_show_cover(path="docs/cover.jpg"):
+    from PIL import Image, ImageDraw, ImageFont
+    S = 3000
+    img = Image.new("RGB", (S, S), (10, 21, 36))
+    d = ImageDraw.Draw(img)
+    gold = (184, 134, 47)
+    for i, r in enumerate(range(2300, 600, -340)):
+        c = tuple(int(x * (0.18 + 0.1 * i)) for x in gold)
+        d.ellipse([S - r * 0.75 - r, S * 0.32 - r, S - r * 0.75 + r, S * 0.32 + r], outline=c, width=10)
+    # microphone glyph
+    cx, cy = 2150, 960
+    d.rounded_rectangle([cx - 190, cy - 420, cx + 190, cy + 220], radius=190, fill=gold)
+    d.arc([cx - 300, cy - 160, cx + 300, cy + 400], start=0, end=180, fill=gold, width=55)
+    d.rectangle([cx - 28, cy + 395, cx + 28, cy + 600], fill=gold)
+    d.rounded_rectangle([cx - 200, cy + 580, cx + 200, cy + 640], radius=30, fill=gold)
+    fb = ImageFont.truetype(ne.FONT_BOLD, 430)
+    fm = ImageFont.truetype(ne.FONT_BOLD, 190)
+    fs = ImageFont.truetype(ne.FONT_REG, 120)
+    d.rounded_rectangle([220, 1700, 1040, 1880], radius=90, fill=gold)
+    d.text((300, 1705), "PODCAST", font=ImageFont.truetype(ne.FONT_BOLD, 130), fill=(10, 21, 36))
+    d.text((220, 1950), "Kristi", font=fb, fill=(255, 255, 255))
+    d.text((230, 2420), "Τα νέα του crypto", font=fm, fill=gold)
+    d.text((230, 2680), "κάθε πρωί · cryptoagora.gr", font=fs, fill=(170, 185, 205))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    img.save(path, "JPEG", quality=88)
+    return path
+
+
+# ---------------- RSS ----------------
+def write_feed(st, path="docs/feed.xml"):
+    now = format_datetime(datetime.now(timezone.utc))
+    items = []
+    for e in reversed(st["episodes"][-300:]):
+        items.append(f"""    <item>
+      <title>{escape(e['title'])}</title>
+      <description>{escape(e['description'])}</description>
+      <itunes:summary>{escape(e['description'])}</itunes:summary>
+      <enclosure url="{escape(e['audio_url'])}" length="{e['bytes']}" type="audio/mpeg"/>
+      <guid isPermaLink="false">{escape(e['guid'])}</guid>
+      <pubDate>{e['pub_date']}</pubDate>
+      <itunes:duration>{int(e['duration'])}</itunes:duration>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:explicit>false</itunes:explicit>
+      <link>{SITE}/category/eidiseis/</link>
+    </item>""")
+    self_link = f'\n    <atom:link href="{escape(FEED_URL)}" rel="self" type="application/rss+xml"/>' if FEED_URL else ""
+    owner = (f"\n    <itunes:owner><itunes:name>cryptoagora.gr</itunes:name>"
+             f"<itunes:email>{escape(EMAIL)}</itunes:email></itunes:owner>") if EMAIL else ""
+    xml = f"""<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>{escape(SHOW_TITLE)}</title>
+    <link>{SITE}/kristi/</link>
+    <language>el</language>
+    <description>{escape(SHOW_DESC)}</description>
+    <itunes:summary>{escape(SHOW_DESC)}</itunes:summary>
+    <itunes:author>Kristi AI, cryptoagora.gr</itunes:author>{owner}
+    <itunes:image href="{escape(st.get('cover_url', ''))}"/>
+    <image><url>{escape(st.get('cover_url', ''))}</url><title>{escape(SHOW_TITLE)}</title><link>{SITE}/kristi/</link></image>
+    <itunes:category text="News"><itunes:category text="Tech News"/></itunes:category>
+    <itunes:category text="Business"><itunes:category text="Investing"/></itunes:category>
+    <itunes:explicit>false</itunes:explicit>
+    <itunes:type>episodic</itunes:type>
+    <lastBuildDate>{now}</lastBuildDate>{self_link}
+{chr(10).join(items)}
+  </channel>
+</rss>
+"""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(xml)
+
+
+# ---------------- main ----------------
+def main():
+    st = load()
+    athens = datetime.now(ZoneInfo("Europe/Athens"))
+    day = athens.strftime("%Y-%m-%d")
+    if any(e["date"] == day for e in st["episodes"]) and os.environ.get("FORCE") != "true":
+        log(f"[podcast] episode for {day} already exists")
+        write_feed(st)
+        return
+    if not st.get("cover_url"):
+        st["cover_url"] = wp_upload(open(make_show_cover(), "rb").read(), "kristi-podcast-cover.jpg", "image/jpeg")
+        log(f"[podcast] cover uploaded {st['cover_url']}")
+        save(st)
+
+    arts = recent_articles()
+    log(f"[podcast] {len(arts)} Kristi articles in the last 26h")
+    if len(arts) < 2:
+        log("[podcast] not enough news for an episode, skipping")
+        write_feed(st)
+        return
+    date_words = f"{DAYS[athens.weekday()]} {athens.day} {MONTHS[athens.month - 1]}"
+    block = "\n\n".join(f"### {a['title']}\n{a['text']}" for a in arts)
+    model = ne.resolve_model()
+    s = ne.gemini(model, SCRIPT_PROMPT.format(date=date_words, articles=block))
+    paras = [speakable(p) for p in s.get("paragraphs", []) if p.strip()]
+    words = sum(len(p.split()) for p in paras)
+    log(f"[podcast] script: {len(paras)} paragraphs, {words} words")
+    if words < 250:
+        raise RuntimeError("script too short")
+
+    title = ne.clean(s.get("title", "")).strip() or f"Τα νέα του crypto, {date_words}"
+    title = f"{athens.day}/{athens.month}: {title}"
+    desc = ne.clean(s.get("description", "")).strip() + " Τα πλήρη άρθρα στο cryptoagora.gr. Δεν αποτελεί επενδυτική συμβουλή."
+
+    os.makedirs("output", exist_ok=True)
+    with open(f"output/podcast-{day}.txt", "w", encoding="utf-8") as f:
+        f.write(title + "\n\n" + "\n\n".join(paras))
+    dur = synthesize(paras, "output/ep.wav")
+    to_mp3("output/ep.wav", "output/ep.mp3", title)
+    data = open("output/ep.mp3", "rb").read()
+    url = wp_upload(data, f"kristi-podcast-{day}.mp3", "audio/mpeg")
+    log(f"[podcast] uploaded {url} ({len(data) / 1e6:.1f} MB, {dur / 60:.1f} min)")
+
+    st["episodes"].append({"date": day, "title": title, "description": desc, "audio_url": url,
+                           "bytes": len(data), "duration": round(dur), "guid": f"kristi-{day}",
+                           "pub_date": format_datetime(datetime.now(timezone.utc))})
+    save(st)
+    write_feed(st)
+
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a", encoding="utf-8") as f:
+            f.write(f"# 🎙️ {title}\n\nΆκου: {url}\n\nΔιάρκεια: {dur / 60:.1f} λεπτά\n\n*{desc}*\n\n---\n\n"
+                    + "\n\n".join(paras) + "\n")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    finally:
+        write_run_report()
