@@ -333,8 +333,8 @@ MAX_PER_DAY = int(os.environ.get("MAX_PER_DAY", "12"))
 STATE_FILE = "state/published.json"
 
 DISCLOSURE = (
-    '<p class="ai-disclosure"><em>Το άρθρο γράφτηκε αυτόματα από την {persona}, την AI δημοσιογράφο '
-    'του cryptoagora.gr, με βάση δημοσιευμένες πηγές. Δεν αποτελεί επενδυτική συμβουλή.</em></p>'
+    '<p class="ai-disclosure"><em>Το άρθρο γράφτηκε αυτόματα από την <a href="/kristi/">{persona}</a>, '
+    'την AI δημοσιογράφο του cryptoagora.gr, με βάση δημοσιευμένες πηγές. Δεν αποτελεί επενδυτική συμβουλή.</em></p>'
 )
 
 
@@ -558,8 +558,12 @@ def make_cover(title, topic="markets"):
     return buf.getvalue()
 
 
+LAST_COVER = {}
+
+
 def wp_upload_cover(title, slug, topic="markets"):
     data = make_cover(title, topic)
+    LAST_COVER["bytes"] = data
     r = requests.post(
         f"{WP_URL}/wp-json/wp/v2/media", data=data, auth=(WP_USER, WP_APP_PASSWORD), timeout=60,
         headers={**UA, "Content-Type": "image/jpeg",
@@ -611,6 +615,34 @@ def backfill(state):
             log(f"[backfill] post #{pid} {sorted(upd)} -> HTTP {r.status_code}")
     if changed:
         save_state(state)
+
+
+
+# ---------------- Telegram ----------------
+TG_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+TG_CHAT = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+
+
+def telegram_post(a, link, cover_bytes=None):
+    """Announce a published article in the Telegram channel. Never fails the run."""
+    if not (TG_TOKEN and TG_CHAT and link):
+        return
+    emoji = {"security": "⚠️", "regulation": "⚖️", "bitcoin": "🟠", "ethereum": "🔷", "markets": "📈",
+             "defi": "🧩", "stablecoins": "💵", "altcoins": "🪙", "tech": "⚙️"}.get(a.get("topic"), "📰")
+    caption = (f"{emoji} <b>{html.escape(a['title'])}</b>\n\n{html.escape(a.get('excerpt', ''))}\n\n"
+               f"👉 <a href=\"{html.escape(link, quote=True)}\">Διάβασε το άρθρο</a>")[:1000]
+    base = f"https://api.telegram.org/bot{TG_TOKEN}"
+    try:
+        if cover_bytes:
+            r = requests.post(f"{base}/sendPhoto", data={"chat_id": TG_CHAT, "caption": caption, "parse_mode": "HTML"},
+                              files={"photo": ("cover.jpg", cover_bytes, "image/jpeg")}, timeout=30)
+        else:
+            r = requests.post(f"{base}/sendMessage", data={"chat_id": TG_CHAT, "text": caption, "parse_mode": "HTML"},
+                              timeout=30)
+        ok = r.status_code == 200 and r.json().get("ok")
+        log(f"[telegram] {'sent' if ok else 'failed: ' + r.text[:160].replace(TG_TOKEN, '***')}")
+    except Exception as e:
+        log(f"[telegram] failed: {type(e).__name__}")
 
 
 # ---------------- main ----------------
@@ -712,6 +744,7 @@ def main():
             })
             save_state(state)
             log(f"[wp] published #{post_id}: {link}")
+            telegram_post(art, link, LAST_COVER.pop("bytes", None))
         results.append(art)
         log(f"[ok] {art['title']}")
 
