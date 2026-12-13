@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Crypto Ειδήσεις με την Kristi</title>
+    <link>https://cryptoagora.gr/kristi/</link>
+    <language>el</language>
+    <description>Κάθε πρωί, η Kristi, η AI δημοσιογράφος του cryptoagora.gr, σου λέει σε λίγα λεπτά τα σημαντικότερα νέα του crypto στα ελληνικά. Τα επεισόδια δημιουργούνται αυτόματα με τεχνητή νοημοσύνη από δημοσιευμένες πηγές και δεν αποτελούν επενδυτική συμβουλή.</description>
+    <itunes:summary>Κάθε πρωί, η Kristi, η AI δημοσιογράφος του cryptoagora.gr, σου λέει σε λίγα λεπτά τα σημαντικότερα νέα του crypto στα ελληνικά. Τα επεισόδια δημιουργούνται αυτόματα με τεχνητή νοημοσύνη από δημοσιευμένες πηγές και δεν αποτελούν επενδυτική συμβουλή.</itunes:summary>
+    <itunes:author>Kristi AI, cryptoagora.gr</itunes:author>
+    <itunes:owner><itunes:name>cryptoagora.gr</itunes:name><itunes:email>gilthannas+kristi@gmail.com</itunes:email></itunes:owner>
+    <itunes:image href="https://cryptoagora.gr/wp-content/uploads/2026/12/kristi-podcast-cover-scaled.jpg"/>
+    <image><url>https://cryptoagora.gr/wp-content/uploads/2026/12/kristi-podcast-cover-scaled.jpg</url><title>Crypto Ειδήσεις με την Kristi</title><link>https://cryptoagora.gr/kristi/</link></image>
+    <itunes:category text="News"><itunes:category text="Tech News"/></itunes:category>
+    <itunes:category text="Business"><itunes:category text="Investing"/></itunes:category>
+    <itunes:explicit>false</itunes:explicit>
+    <itunes:type>episodic</itunes:type>
+    <lastBuildDate>Sun, 13 Dec 2026 20:47:09 +0000</lastBuildDate>
+    <item>
+      <title>13/12: Ανάσα για τα Bitcoin ETFs και αφύπνιση παλιών πορτοφολιών</title>
+      <description>Στο σημερινό επεισόδιο εξετάζουμε την επιστροφή των εισροών στα spot Bitcoin ETFs, τη μυστηριώδη ενεργοποίηση ενός πορτοφολιού μετά από δεκαπέντε χρόνια, την απόφαση της Goldman Sachs να αποσύρει το δικό της fund και το νέο χτύπημα χάκερ στο οικοσύστημα Solana. Τα πλήρη άρθρα στο cryptoagora.gr. Δεν αποτελεί επενδυτική συμβουλή.</description>
+      <itunes:summary>Στο σημερινό επεισόδιο εξετάζουμε την επιστροφή των εισροών στα spot Bitcoin ETFs, τη μυστηριώδη ενεργοποίηση ενός πορτοφολιού μετά από δεκαπέντε χρόνια, την απόφαση της Goldman Sachs να αποσύρει το δικό της fund και το νέο χτύπημα χάκερ στο οικοσύστημα Solana. Τα πλήρη άρθρα στο cryptoagora.gr. Δεν αποτελεί επενδυτική συμβουλή.</itunes:summary>
+      <enclosure url="https://cryptoagora.gr/wp-content/uploads/2026/12/kristi-podcast-2026-12-13.mp3" length="2070801" type="audio/mpeg"/>
+      <guid isPermaLink="false">kristi-2026-12-13</guid>
+      <pubDate>Sun, 13 Dec 2026 20:47:09 +0000</pubDate>
+      <itunes:duration>259</itunes:duration>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:explicit>false</itunes:explicit>
+      <link>https://cryptoagora.gr/category/eidiseis/</link>
+    </item>
+  </channel>
+</rss>
