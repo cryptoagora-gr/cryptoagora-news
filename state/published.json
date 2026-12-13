@@ -91,7 +91,29 @@
    "cover_v": 2,
    "seo": true,
    "focus_keyword": "spot Bitcoin ETFs",
-   "topic": "ethereum"
+   "topic": "bitcoin"
+  },
+  {
+   "date": "2026-12-13T22:23+00:00",
+   "source_url": "https://cryptoslate.com/why-moving-340526-bitcoin-may-have-said-little-about-selling/",
+   "original_title": "Why moving 340,526 Bitcoin may have said little about selling",
+   "wp_id": 649,
+   "wp_link": "https://cryptoagora.gr/metafora-340-526-bitcoin-sto-binance-giati-den-simaine-aparaitita/",
+   "cover_v": 2,
+   "seo": true,
+   "focus_keyword": "μεταφορά 340.526 Bitcoin",
+   "topic": "bitcoin"
+  },
+  {
+   "date": "2026-12-13T22:23+00:00",
+   "source_url": "https://cryptoslate.com/why-loopscale-paused-two-solana-vaults-after-the-hylo-attack/",
+   "original_title": "Why Loopscale paused two Solana vaults after the Hylo attack",
+   "wp_id": 651,
+   "wp_link": "https://cryptoagora.gr/epithesi-sto-hylo-pagosan-thisafrofylakia-sto-loopscale/",
+   "cover_v": 2,
+   "seo": true,
+   "focus_keyword": "επίθεση στο Hylo",
+   "topic": "security"
   }
  ],
  "skipped": [
