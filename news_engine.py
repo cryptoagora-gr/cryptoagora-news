@@ -291,12 +291,18 @@ def build_content(a):
 
 
 def wp_publish(a):
+    slug = make_slug(a["title"])
     payload = {
         "title": a["title"],
+        "slug": slug,
         "content": build_content(a),
         "excerpt": a["excerpt"],
         "status": "publish",
     }
+    try:
+        payload["featured_media"] = wp_upload_cover(a["title"], slug)
+    except Exception as e:
+        log(f"[wp] cover image failed, publishing without it: {str(e)[:200]}")
     if WP_CATEGORY:
         payload["categories"] = [int(c) for c in WP_CATEGORY.split(",") if c.strip()]
     r = requests.post(f"{WP_URL}/wp-json/wp/v2/posts", json=payload,
@@ -305,6 +311,129 @@ def wp_publish(a):
         raise RuntimeError(f"WordPress HTTP {r.status_code}: {r.text[:300]}")
     data = r.json()
     return data.get("id"), data.get("link")
+
+
+
+# ---------------- cover image + slug ----------------
+import io
+import textwrap
+import unicodedata
+
+GREEK_LATIN = {
+    "α": "a", "β": "v", "γ": "g", "δ": "d", "ε": "e", "ζ": "z", "η": "i", "θ": "th", "ι": "i",
+    "κ": "k", "λ": "l", "μ": "m", "ν": "n", "ξ": "x", "ο": "o", "π": "p", "ρ": "r", "σ": "s",
+    "ς": "s", "τ": "t", "υ": "y", "φ": "f", "χ": "ch", "ψ": "ps", "ω": "o",
+}
+
+
+def make_slug(title):
+    t = unicodedata.normalize("NFD", title.lower())
+    t = "".join(c for c in t if unicodedata.category(c) != "Mn")
+    t = t.replace("ου", "ou").replace("αυ", "af").replace("ευ", "ef").replace("αι", "ai").replace("ει", "ei").replace("οι", "oi")
+    t = "".join(GREEK_LATIN.get(c, c) for c in t)
+    t = re.sub(r"[^a-z0-9]+", "-", t).strip("-")
+    words = t.split("-")
+    out = []
+    for w in words:
+        if len("-".join(out + [w])) > 70:
+            break
+        out.append(w)
+    return "-".join(out) or "eidisi"
+
+
+FONT_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+FONT_REG = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+
+
+def _wrap_px(text, font, max_w):
+    lines, cur = [], ""
+    for word in text.split():
+        trial = (cur + " " + word).strip()
+        if font.getlength(trial) <= max_w:
+            cur = trial
+        else:
+            if cur:
+                lines.append(cur)
+            cur = word
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def make_cover(title):
+    from PIL import Image, ImageDraw, ImageFont
+    W, H = 1200, 630
+    img = Image.new("RGB", (W, H), (10, 21, 36))
+    glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    g = ImageDraw.Draw(glow)
+    for k, r in enumerate((430, 340, 250)):
+        g.ellipse([W - 170 - r, 120 - r, W - 170 + r, 120 + r], outline=(212, 164, 66, 70 - k * 15), width=3)
+    img.paste(glow, (0, 0), glow)
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, H - 10, W, H], fill=(212, 164, 66))
+    tag = ImageFont.truetype(FONT_BOLD, 26)
+    d.rounded_rectangle([70, 64, 70 + d.textlength("ΕΙΔΗΣΕΙΣ", font=tag) + 40, 112], radius=24, fill=(212, 164, 66))
+    d.text((90, 72), "ΕΙΔΗΣΕΙΣ", font=tag, fill=(10, 21, 36))
+    max_w = W - 140
+    for size in range(66, 34, -4):
+        f = ImageFont.truetype(FONT_BOLD, size)
+        lines = _wrap_px(title, f, max_w)
+        if len(lines) <= 4 and all(f.getlength(l) <= max_w for l in lines):
+            break
+    lines = lines[:4]
+    step = int(size * 1.22)
+    y = 150 + (4 * step - len(lines) * step) // 2
+    for i, line in enumerate(lines):
+        d.text((70, y), line, font=f, fill=(240, 196, 98) if i == 0 else (255, 255, 255))
+        y += step
+    small = ImageFont.truetype(FONT_REG, 26)
+    d.text((70, H - 70), "Kristi AI  ·  cryptoagora.gr", font=small, fill=(170, 182, 200))
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", quality=88, optimize=True)
+    return buf.getvalue()
+
+
+def wp_upload_cover(title, slug):
+    data = make_cover(title)
+    r = requests.post(
+        f"{WP_URL}/wp-json/wp/v2/media", data=data, auth=(WP_USER, WP_APP_PASSWORD), timeout=60,
+        headers={**UA, "Content-Type": "image/jpeg",
+                 "Content-Disposition": f'attachment; filename="{slug[:60]}.jpg"'},
+    )
+    if r.status_code not in (200, 201):
+        raise RuntimeError(f"media HTTP {r.status_code}: {r.text[:200]}")
+    mid = r.json()["id"]
+    requests.post(f"{WP_URL}/wp-json/wp/v2/media/{mid}", json={"alt_text": title},
+                  auth=(WP_USER, WP_APP_PASSWORD), headers=UA, timeout=30)
+    return mid
+
+
+def backfill():
+    """Give Kristi's existing posts a cover image and a Latin slug if they lack them."""
+    try:
+        me = requests.get(f"{WP_URL}/wp-json/wp/v2/users/me", auth=(WP_USER, WP_APP_PASSWORD),
+                          headers=UA, timeout=30).json()
+        posts = requests.get(f"{WP_URL}/wp-json/wp/v2/posts",
+                             params={"author": me["id"], "per_page": 20, "context": "edit",
+                                     "_fields": "id,title,slug,featured_media"},
+                             auth=(WP_USER, WP_APP_PASSWORD), headers=UA, timeout=30).json()
+    except Exception as e:
+        log(f"[backfill] skipped: {e}")
+        return
+    for p in posts:
+        title = BeautifulSoup(p["title"]["raw"], "html.parser").get_text()
+        upd = {}
+        if not p.get("featured_media"):
+            try:
+                upd["featured_media"] = wp_upload_cover(title, make_slug(title))
+            except Exception as e:
+                log(f"[backfill] cover failed for #{p['id']}: {e}")
+        if "%" in p.get("slug", "") or re.search(r"[^\x00-\x7f]", p.get("slug", "")):
+            upd["slug"] = make_slug(title)
+        if upd:
+            r = requests.post(f"{WP_URL}/wp-json/wp/v2/posts/{p['id']}", json=upd,
+                              auth=(WP_USER, WP_APP_PASSWORD), headers=UA, timeout=30)
+            log(f"[backfill] post #{p['id']} {list(upd)} -> HTTP {r.status_code}")
 
 
 # ---------------- main ----------------
