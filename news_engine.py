@@ -408,32 +408,35 @@ def wp_upload_cover(title, slug):
     return mid
 
 
-def backfill():
-    """Give Kristi's existing posts a cover image and a Latin slug if they lack them."""
-    try:
-        me = requests.get(f"{WP_URL}/wp-json/wp/v2/users/me", auth=(WP_USER, WP_APP_PASSWORD),
-                          headers=UA, timeout=30).json()
-        posts = requests.get(f"{WP_URL}/wp-json/wp/v2/posts",
-                             params={"author": me["id"], "per_page": 20, "context": "edit",
-                                     "_fields": "id,title,slug,featured_media"},
-                             auth=(WP_USER, WP_APP_PASSWORD), headers=UA, timeout=30).json()
-    except Exception as e:
-        log(f"[backfill] skipped: {e}")
-        return
-    for p in posts:
-        title = BeautifulSoup(p["title"]["raw"], "html.parser").get_text()
+def backfill(state):
+    """Give Kristi's recent posts a cover image and a Latin slug if they lack them."""
+    ids = [p["wp_id"] for p in state.get("published", [])[-20:] if p.get("wp_id")]
+    for pid in ids:
+        try:
+            r = requests.get(f"{WP_URL}/wp-json/wp/v2/posts/{pid}",
+                             params={"context": "edit", "_fields": "id,title,slug,featured_media"},
+                             auth=(WP_USER, WP_APP_PASSWORD), headers=UA, timeout=30)
+            if r.status_code != 200:
+                log(f"[backfill] cannot read #{pid}: HTTP {r.status_code}")
+                continue
+            p = r.json()
+        except Exception as e:
+            log(f"[backfill] cannot read #{pid}: {e}")
+            continue
+        title = BeautifulSoup(p["title"].get("raw") or p["title"].get("rendered", ""), "html.parser").get_text()
         upd = {}
         if not p.get("featured_media"):
             try:
                 upd["featured_media"] = wp_upload_cover(title, make_slug(title))
             except Exception as e:
-                log(f"[backfill] cover failed for #{p['id']}: {e}")
-        if "%" in p.get("slug", "") or re.search(r"[^\x00-\x7f]", p.get("slug", "")):
+                log(f"[backfill] cover failed for #{pid}: {e}")
+        slug = p.get("slug", "")
+        if "%" in slug or re.search(r"[^\x00-\x7f]", slug):
             upd["slug"] = make_slug(title)
         if upd:
-            r = requests.post(f"{WP_URL}/wp-json/wp/v2/posts/{p['id']}", json=upd,
+            r = requests.post(f"{WP_URL}/wp-json/wp/v2/posts/{pid}", json=upd,
                               auth=(WP_USER, WP_APP_PASSWORD), headers=UA, timeout=30)
-            log(f"[backfill] post #{p['id']} {list(upd)} -> HTTP {r.status_code}")
+            log(f"[backfill] post #{pid} {sorted(upd)} -> HTTP {r.status_code}")
 
 
 # ---------------- main ----------------
@@ -444,6 +447,8 @@ def main():
         sys.exit("PUBLISH is on but WP_URL / WP_USER / WP_APP_PASSWORD is missing.")
 
     state = load_state()
+    if PUBLISH:
+        backfill(state)
     state.setdefault("skipped", [])
     done_urls = {p["source_url"] for p in state["published"]} | set(state["skipped"])
     done_titles = [p.get("original_title", "") for p in state["published"][-200:]]
