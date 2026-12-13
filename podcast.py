@@ -333,7 +333,8 @@ def main():
     data = open("output/ep.mp3", "rb").read()
 
     if VIDEO_TEST:
-        log("[podcast] video test mode: podcast feed and state are not changed")
+        log("[podcast] video test mode: podcast feed and state are not changed, YouTube uploads are private")
+        os.environ["YT_PRIVACY"] = "private"
         import video
         video.publish_all(segs, "output/ep.mp3", vtitle, desc, date_words, arts, preview_upload=wp_upload)
         return

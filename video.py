@@ -260,6 +260,7 @@ def duration(path):
 YT_ID = os.environ.get("YT_CLIENT_ID", "").strip()
 YT_SECRET = os.environ.get("YT_CLIENT_SECRET", "").strip()
 YT_REFRESH = os.environ.get("YT_REFRESH_TOKEN", "").strip()
+YT_PRIVACY = os.environ.get("YT_PRIVACY", "public").strip() or "public"
 
 
 def yt_ready():
@@ -339,14 +340,14 @@ def publish_all(segments, mp3, title, desc, date_words, arts, preview_upload=Non
     tags = ["crypto", "bitcoin", "ειδήσεις crypto", "Χάμπος", "cryptoagora", "κρυπτονομίσματα"]
     if yt_ready():
         try:
-            url = yt_upload(main, f"{title} | Τα νέα του crypto με τον Χάμπο", full_desc, tags)
+            url = yt_upload(main, f"{title} | Τα νέα του crypto με τον Χάμπο", full_desc, tags, YT_PRIVACY)
             log(f"[youtube] main uploaded {url}")
             results.append(("main", main, url))
             for i, (s, sp) in enumerate(shorts, 1):
                 d = (s["headline"] + "\n\nΌλα τα νέα της ημέρας: " + url + "\n\n" + full_desc.split("\n\nΣε αυτό")[0]
                      + f"\n\nTelegram: {TELEGRAM}\nKraken (affiliate link): {KRAKEN}\n\n"
                      "Δημιουργήθηκε με AI. Δεν αποτελεί επενδυτική συμβουλή.\n#shorts #crypto")
-                u = yt_upload(sp, f"{s['headline'][:85]} #shorts", d, tags + ["shorts"])
+                u = yt_upload(sp, f"{s['headline'][:85]} #shorts", d, tags + ["shorts"], YT_PRIVACY)
                 log(f"[youtube] short {i} uploaded {u}")
                 results.append(("short", sp, u))
         except Exception as e:
