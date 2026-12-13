@@ -144,6 +144,7 @@ PROMPT = """Είσαι η {persona}, η AI δημοσιογράφος του cry
 6. Καμία επενδυτική συμβουλή. Μην λες σε κανέναν να αγοράσει ή να πουλήσει.
 7. Ένα άρθρο, ένα θέμα. Αν η πηγή καλύπτει πολλά άσχετα θέματα, γράψε μόνο για το πιο σημαντικό.
 8. Για κατηγορίες, έρευνες, hacks ή δικαστικές υποθέσεις, γράψε "σύμφωνα με" την πηγή και μην παρουσιάζεις ισχυρισμούς ως αποδεδειγμένα γεγονότα.
+10. Εσωτερικοί σύνδεσμοι: πρόσθεσε στο body_html 1 έως 3 links <a href="..."> ΜΟΝΟ προς σελίδες από τη ΛΙΣΤΑ ΣΕΛΙΔΩΝ ΤΟΥ SITE πιο κάτω, και μόνο όπου ταιριάζουν φυσικά στο κείμενο (π.χ. η λέξη stablecoin οδηγεί στον οδηγό για stablecoins, η φορολογία στον υπολογιστή φόρου). Το κείμενο του link να είναι φυσική φράση της πρότασης, όχι "πατήστε εδώ". Αν τίποτα δεν ταιριάζει, μη βάλεις κανένα. ΚΑΝΕΝΑ άλλο link.
 9. Στο τέλος, ενότητα "Η γνώμη της {persona}": 2 έως 4 προτάσεις με έξυπνη, λίγο καυστική ματιά. Σχολιάζει την είδηση και τι σημαίνει για τον αναγνώστη. ΔΕΝ κατηγορεί και ΔΕΝ γενικεύει αρνητικά για εταιρείες, coins ή πρόσωπα πέρα από όσα λέει η πηγή. Χωρίς προβλέψεις τιμής.
 
 Πρώτα κρίνε την είδηση:
@@ -165,6 +166,9 @@ PROMPT = """Είσαι η {persona}, η AI δημοσιογράφος του cry
 
 SEO: η focus_keyword πρέπει να υπάρχει αυτούσια στον τίτλο, στην πρώτη πρόταση του σώματος και στο excerpt.
 
+ΛΙΣΤΑ ΣΕΛΙΔΩΝ ΤΟΥ SITE (τίτλος | URL):
+{links}
+
 ΠΗΓΗ: {source}
 ΤΙΤΛΟΣ: {title}
 ΠΕΡΙΛΗΨΗ: {summary}
@@ -180,7 +184,7 @@ EDITOR_PROMPT = """Είσαι ο αρχισυντάκτης του cryptoagora.g
 2. Ισχυρισμοί για παρανομίες, κατηγορίες, hacks: πρέπει να γράφονται ως "σύμφωνα με [πηγή]", όχι ως αποδεδειγμένα.
 3. Η "γνώμη" δεν επιτρέπεται να κατηγορεί ή να γενικεύει αρνητικά για εταιρείες, coins ή πρόσωπα (π.χ. "το αγαπημένο εργαλείο των εγκληματιών"). Ξαναγράψ' την ώστε να σχολιάζει την είδηση χωρίς τέτοιες γενικεύσεις. Χωρίς προβλέψεις τιμής, χωρίς συμβουλές αγοράς/πώλησης.
 4. Ύφος: φυσικά, ζωντανά ελληνικά. Αντικατέστησε τις φράσεις "η συγκεκριμένη/ο συγκεκριμένος/το συγκεκριμένο", "εν λόγω", "στο επίκεντρο", "αξίζει να σημειωθεί". Καμία παύλα (—, –, " - ").
-5. Κράτα την ίδια δομή JSON και το HTML του σώματος.
+5. Κράτα την ίδια δομή JSON και το HTML του σώματος, μαζί με τους εσωτερικούς συνδέσμους <a> του cryptoagora.gr. Αφαίρεσε ένα link μόνο αν το κείμενό του δεν ταιριάζει με τη σελίδα στην οποία οδηγεί.
 
 Αν το άρθρο έχει σοβαρό πρόβλημα που δεν διορθώνεται (π.χ. η πηγή δεν στηρίζει το βασικό νέο, ή το θέμα δεν είναι crypto), βάλε "verdict": "reject".
 
@@ -243,6 +247,62 @@ DASHES = re.compile(r"\s*[\u2014\u2013]\s*|\s+-\s+")
 
 def clean(s):
     return DASHES.sub(", ", s) if isinstance(s, str) else s
+
+
+
+# ---------------- internal links ----------------
+SKIP_PAGES = re.compile(r"απόρρητ|privacy|όροι|terms|cookie|επικοινων|contact|ευχαρισ|thank|σύνδεσ|login|account|newsletter-conf", re.I)
+_SITE_LINKS = None
+
+
+def site_links():
+    """Guides and tool pages of the site that Kristi may link to (public REST, cached per run)."""
+    global _SITE_LINKS
+    if _SITE_LINKS is not None:
+        return _SITE_LINKS
+    out = []
+    try:
+        for kind, extra in (("posts", {"categories_exclude": WP_CATEGORY or "0"}), ("pages", {})):
+            for page in (1, 2):
+                r = requests.get(f"{WP_URL}/wp-json/wp/v2/{kind}",
+                                 params={"per_page": 100, "page": page, "_fields": "title,link", **extra},
+                                 headers=UA, timeout=30)
+                if r.status_code != 200:
+                    break
+                batch = r.json()
+                for it in batch:
+                    t = html.unescape(BeautifulSoup(it["title"]["rendered"], "html.parser").get_text()).strip()
+                    if t and it.get("link") and not SKIP_PAGES.search(t + " " + it["link"]):
+                        out.append((t[:110], it["link"]))
+                if len(batch) < 100:
+                    break
+    except Exception as e:
+        log(f"[links] could not load site links: {e}")
+    _SITE_LINKS = out
+    log(f"[links] {len(out)} internal pages available")
+    return out
+
+
+def links_block():
+    items = site_links()
+    if not items:
+        return "(δεν υπάρχουν διαθέσιμοι σύνδεσμοι)"
+    return "\n".join(f"- {t} | {u}" for t, u in items)
+
+
+def sanitize_links(body_html):
+    """Keep only internal links from the allowed list; unwrap every other <a>."""
+    allowed = {u.rstrip("/") for _, u in site_links()}
+    soup = BeautifulSoup(body_html, "html.parser")
+    kept = 0
+    for a in soup.find_all("a"):
+        href = (a.get("href") or "").strip().rstrip("/")
+        if href in allowed and kept < 4:
+            a.attrs = {"href": href + "/"}
+            kept += 1
+        else:
+            a.unwrap()
+    return str(soup), kept
 
 
 # ---------------- WordPress ----------------
@@ -578,7 +638,7 @@ def main():
             continue
         try:
             draft = gemini(model, PROMPT.format(persona=PERSONA, source=it["source"], title=it["title"],
-                                                summary=it["summary"], text=text))
+                                                summary=it["summary"], text=text, links=links_block()))
         except Exception as e:
             log(f"[story] skipped (writer): {type(e).__name__}: {str(e)[:200]}")
             continue
@@ -612,6 +672,8 @@ def main():
 
         for k in ("title", "excerpt", "body_html", "opinion"):
             art[k] = clean(art.get(k, ""))
+        art["body_html"], n_links = sanitize_links(art["body_html"])
+        log(f"[links] {n_links} internal links kept")
         art["source_name"] = it["source"]
         art["source_url"] = it["link"]
         art["original_title"] = it["title"]
