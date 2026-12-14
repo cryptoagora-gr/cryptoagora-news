@@ -211,8 +211,7 @@ def starts_right(pcm, rate, text):
     want, got = _norm_words(text, 3), _norm_words(heard, 6)
     hits = sum(1 for w in want if any(w[:4] == g[:4] for g in got[:5]))
     ok = hits >= 2 and not any(g.startswith(("διαβασ", "ζεστο", "τονο")) for g in got[:4])
-    if not ok:
-        log(f"[tts-check] wrong start, heard: {heard[:80]!r}")
+    log(f"[tts-check] {'ok' if ok else 'WRONG START'}, heard: {heard.strip()[:70]!r}")
     return ok
 
 
