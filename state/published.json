@@ -213,6 +213,28 @@
    "seo": true,
    "focus_keyword": "αγορά 500 Bitcoin",
    "topic": "bitcoin"
+  },
+  {
+   "date": "2026-12-14T16:51+00:00",
+   "source_url": "https://bitcoinmagazine.com/news/fed-officials-call-for-more-rate-hikes",
+   "original_title": "Fed Officials Call for More Rate Hikes as Kashkari Says Crypto Has ‘No Actual Use Case’",
+   "wp_id": 706,
+   "wp_link": "https://cryptoagora.gr/ptosi-stin-timi-bitcoin-meta-apo-diloseis-axiomatouchon-tis-fed/",
+   "cover_v": 2,
+   "seo": true,
+   "focus_keyword": "πτώση στην τιμή Bitcoin",
+   "topic": "bitcoin"
+  },
+  {
+   "date": "2026-12-14T16:52+00:00",
+   "source_url": "https://cryptoslate.com/xrp-fell-16-6-against-the-yen-why-would-a-new-loan-take-19-9-more-tokens/",
+   "original_title": "XRP fell 16.6% against the yen. Why would a new loan take 19.9% more tokens?",
+   "wp_id": 708,
+   "wp_link": "https://cryptoagora.gr/daneia-se-gien-me-eggyisi-xrp-pos-i-ptosi-timis-ektoxefei-tis/",
+   "cover_v": 2,
+   "seo": true,
+   "focus_keyword": "δάνεια σε γιεν με εγγύηση XRP",
+   "topic": "markets"
   }
  ],
  "skipped": [
