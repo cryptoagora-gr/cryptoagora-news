@@ -322,7 +322,19 @@ def description(desc, segments, arts):
     return "\n".join(lines)
 
 
-def publish_all(segments, mp3, title, desc, date_words, arts, preview_upload=None):
+SOCIAL_HOOK = os.environ.get("MAKE_WEBHOOK_URL", "").strip()
+
+
+def social_post(kind, path, title, caption, upload):
+    """Put the mp4 on WordPress (Instagram needs a public URL) and hand it to Make, which posts to FB + IG."""
+    name = f"champos-{time.strftime('%Y-%m-%d')}-{os.path.basename(path)}"
+    url = upload(open(path, "rb").read(), name, "video/mp4")
+    r = requests.post(SOCIAL_HOOK, json={"kind": kind, "title": title, "caption": caption[:2150],
+                                         "video_url": url}, timeout=60)
+    log(f"[social] {kind} sent to Make: HTTP {r.status_code} {url}")
+
+
+def publish_all(segments, mp3, title, desc, date_words, arts, preview_upload=None, social_upload=None):
     """Render main video + up to 2 Shorts, then upload. Returns list of (kind, path, url)."""
     results = []
     t0 = time.time()
@@ -354,6 +366,19 @@ def publish_all(segments, mp3, title, desc, date_words, arts, preview_upload=Non
             log(f"[youtube] failed: {e}")
     else:
         log("[youtube] not connected yet, skipping upload")
+    if SOCIAL_HOOK and social_upload:
+        tail = ("\n\nΌλα τα άρθρα με τις πηγές στο cryptoagora.gr\n"
+                "Δημιουργήθηκε με AI. Δεν αποτελεί επενδυτική συμβουλή.\n#crypto #bitcoin #κρυπτονομίσματα #ειδήσεις")
+        jobs = [("main", main, f"{title} | Τα νέα του crypto με τον Χάμπο", f"{title}\n\n{desc}" + tail)]
+        jobs += [("short", sp, s["headline"], s["headline"] + "\n\nΤα νέα της ημέρας με τον Χάμπο." + tail)
+                 for s, sp in shorts]
+        for kind, p, t, cap in jobs:
+            try:
+                social_post(kind, p, t, cap, social_upload)
+            except Exception as e:
+                log(f"[social] {kind} failed: {e}")
+    elif not SOCIAL_HOOK:
+        log("[social] Facebook/Instagram not connected, skipping")
     if preview_upload:
         for kind, p in [("main", main)] + [("short", sp) for _, sp in shorts]:
             try:

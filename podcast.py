@@ -422,7 +422,7 @@ def main():
     if os.environ.get("VIDEO", "true").lower() == "true":
         try:
             import video
-            res = video.publish_all(segs, "output/ep.mp3", vtitle, desc, date_words, arts)
+            res = video.publish_all(segs, "output/ep.mp3", vtitle, desc, date_words, arts, social_upload=wp_upload)
             ep["youtube"] = [u for k, _, u in res if not k.endswith("preview")]
             save(st)
         except Exception as e:
