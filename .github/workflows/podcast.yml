@@ -53,6 +53,7 @@ jobs:
           REMOVE_EPISODES: ${{ inputs.remove_episodes }}
           VIDEO_TEST: ${{ inputs.video_test }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          MAKE_WEBHOOK_URL: ${{ !inputs.video_test && secrets.MAKE_WEBHOOK_URL || '' }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ !inputs.video_test && secrets.YT_BUTCHER_TOKEN || '' }}
         run: python -u podcast.py 2>&1 | tee podcast-log.txt; exit ${PIPESTATUS[0]}
