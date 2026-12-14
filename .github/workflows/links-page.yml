@@ -1,0 +1,21 @@
+name: Links page
+
+on:
+  workflow_dispatch:
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install feedparser requests beautifulsoup4 pillow
+      - name: Create or update cryptoagora.gr/links/
+        env:
+          WP_URL: https://cryptoagora.gr
+          WP_USER: ${{ secrets.WP_USER }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python -u links_page.py
