@@ -101,7 +101,8 @@ def similar(a, b):
 ROUNDUP = re.compile(
     r"what happened in crypto|this week in|weekly (recap|roundup)|daily (recap|roundup|brief)|"
     r"morning (brief|minute)|newsletter|podcast|price prediction|price analysis|sponsored|"
-    r"press release|live updates|\bquiz\b",
+    r"press release|live updates|\bquiz\b|price target|\bais? weigh in|\bai predicts?|"
+    r"\b(can|could|will)\b.{0,40}\b(hit|reach|plunge|crash|surge|soar|drop|fall|rally)( to)?\s*\$",
     re.I,
 )
 
