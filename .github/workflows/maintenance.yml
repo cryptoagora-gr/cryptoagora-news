@@ -1,0 +1,41 @@
+name: Maintenance
+
+on:
+  schedule:
+    - cron: "13 1 * * *"    # 03:13 Athens: delete old social videos from WordPress
+    - cron: "13 9 * * *"    # 11:13 Athens: check today's podcast and articles, alert on Telegram
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "What to run"
+        type: choice
+        options: [watchdog, cleanup, test, chatid]
+        default: watchdog
+
+permissions:
+  contents: read
+
+jobs:
+  maintenance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Run
+        env:
+          WP_URL: https://cryptoagora.gr
+          WP_USER: ${{ secrets.WP_USER }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+          WP_CATEGORY: ${{ vars.WP_CATEGORY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          ALERT_CHAT_ID: ${{ vars.ALERT_CHAT_ID }}
+        run: |
+          TASK="${{ inputs.task }}"
+          if [ -z "$TASK" ]; then
+            if [ "${{ github.event.schedule }}" = "13 1 * * *" ]; then TASK=cleanup; else TASK=watchdog; fi
+          fi
+          python -u maintenance.py "$TASK"

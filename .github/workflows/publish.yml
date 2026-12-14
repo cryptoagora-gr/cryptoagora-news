@@ -42,6 +42,12 @@ jobs:
           ARTICLE_COUNT: "2"
           MAX_PER_DAY: "12"
         run: python news_engine.py
+      - name: Alert on failure
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          ALERT_CHAT_ID: ${{ vars.ALERT_CHAT_ID }}
+        run: python maintenance.py fail "Νέα άρθρα (Publish news)"
       - name: Save list of published stories
         if: always()
         run: |

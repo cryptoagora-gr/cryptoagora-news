@@ -62,6 +62,8 @@ jobs:
           SHORT_ONLY: ${{ inputs.short_only }}
           VIDEO_TEST: ${{ inputs.video_test }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          ALERT_CHAT_ID: ${{ vars.ALERT_CHAT_ID }}
           MAKE_WEBHOOK_URL: ${{ !inputs.video_test && !inputs.skip_social && secrets.MAKE_WEBHOOK_URL || '' }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ !inputs.video_test && secrets.YT_BUTCHER_TOKEN || '' }}
