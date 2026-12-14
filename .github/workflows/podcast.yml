@@ -3,6 +3,8 @@ name: Podcast
 on:
   schedule:
     - cron: "23 5 * * *"
+    - cron: "47 6 * * *"
+    - cron: "37 8 * * *"
   workflow_dispatch:
     inputs:
       force:
