@@ -10,7 +10,7 @@ import re
 import sys
 import time
 import html
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import feedparser
 import requests
@@ -166,6 +166,7 @@ PROMPT = """Είσαι ο {persona}, ο AI δημοσιογράφος του cry
 7. Ένα άρθρο, ένα θέμα. Αν η πηγή καλύπτει πολλά άσχετα θέματα, γράψε μόνο για το πιο σημαντικό.
 8. Για κατηγορίες, έρευνες, hacks ή δικαστικές υποθέσεις, γράψε "σύμφωνα με" την πηγή και μην παρουσιάζεις ισχυρισμούς ως αποδεδειγμένα γεγονότα.
 10. Εσωτερικοί σύνδεσμοι: πρόσθεσε στο body_html 1 έως 3 links <a href="..."> ΜΟΝΟ προς σελίδες από τη ΛΙΣΤΑ ΣΕΛΙΔΩΝ ΤΟΥ SITE πιο κάτω, και μόνο όπου ταιριάζουν φυσικά στο κείμενο (π.χ. η λέξη stablecoin οδηγεί στον οδηγό για stablecoins, η φορολογία στον υπολογιστή φόρου). Το κείμενο του link να είναι φυσική φράση της πρότασης, όχι "πατήστε εδώ". Αν τίποτα δεν ταιριάζει, μη βάλεις κανένα. ΚΑΝΕΝΑ άλλο link.
+11. Μνήμη: παρακάτω υπάρχει η λίστα ΠΡΟΣΦΑΤΑ ΑΡΘΡΑ ΜΑΣ (τελευταίες 4 μέρες). Αν το βασικό νέο της πηγής έχει ήδη γραφτεί σε κάποιο από αυτά και η πηγή δεν φέρνει ουσιαστικά νέο στοιχείο, βάλε "already_covered": true. Αν είναι ΣΥΝΕΧΕΙΑ ή νέα εξέλιξη θέματος που ήδη γράψαμε, γράψε για το καινούριο και βάλε ΜΙΑ φορά link προς το προηγούμενο άρθρο μας με μια φυσική φράση (π.χ. "όπως γράψαμε πρόσφατα"). Μην γράφεις στοιχεία από το παλιό άρθρο που δεν υπάρχουν στην πηγή.
 9. Στο τέλος, ενότητα "Η γνώμη του {persona_gen}": 2 έως 4 προτάσεις με έξυπνη, λίγο καυστική ματιά. Σχολιάζει την είδηση και τι σημαίνει για τον αναγνώστη. ΔΕΝ κατηγορεί και ΔΕΝ γενικεύει αρνητικά για εταιρείες, coins ή πρόσωπα πέρα από όσα λέει η πηγή. Χωρίς προβλέψεις τιμής.
 
 Πρώτα κρίνε την είδηση:
@@ -176,6 +177,7 @@ PROMPT = """Είσαι ο {persona}, ο AI δημοσιογράφος του cry
 {{
   "crypto_relevant": true,
   "sensitive": false,
+  "already_covered": false,
   "title": "ελκυστικός τίτλος έως 90 χαρακτήρες",
   "excerpt": "περίληψη 1 έως 2 προτάσεων για meta description, έως 155 χαρακτήρες",
   "body_html": "το σώμα σε απλό HTML με <p>, <h2>, <ul>/<li>, <strong>. Χωρίς <h1>.",
@@ -189,6 +191,9 @@ SEO: η focus_keyword πρέπει να υπάρχει αυτούσια στον
 
 ΛΙΣΤΑ ΣΕΛΙΔΩΝ ΤΟΥ SITE (τίτλος | URL):
 {links}
+
+ΠΡΟΣΦΑΤΑ ΑΡΘΡΑ ΜΑΣ (ημερομηνία | τίτλος | URL):
+{recent}
 
 ΠΗΓΗ: {source}
 ΤΙΤΛΟΣ: {title}
@@ -205,7 +210,8 @@ EDITOR_PROMPT = """Είσαι ο αρχισυντάκτης του cryptoagora.g
 2. Ισχυρισμοί για παρανομίες, κατηγορίες, hacks: πρέπει να γράφονται ως "σύμφωνα με [πηγή]", όχι ως αποδεδειγμένα.
 3. Η "γνώμη" δεν επιτρέπεται να κατηγορεί ή να γενικεύει αρνητικά για εταιρείες, coins ή πρόσωπα (π.χ. "το αγαπημένο εργαλείο των εγκληματιών"). Ξαναγράψ' την ώστε να σχολιάζει την είδηση χωρίς τέτοιες γενικεύσεις. Χωρίς προβλέψεις τιμής, χωρίς συμβουλές αγοράς/πώλησης.
 4. Ύφος: φυσικά, ζωντανά ελληνικά. Αντικατέστησε τις φράσεις "η συγκεκριμένη/ο συγκεκριμένος/το συγκεκριμένο", "εν λόγω", "στο επίκεντρο", "αξίζει να σημειωθεί". Καμία παύλα (—, –, " - ").
-5. Κράτα την ίδια δομή JSON και το HTML του σώματος, μαζί με τους εσωτερικούς συνδέσμους <a> του cryptoagora.gr. Αφαίρεσε ένα link μόνο αν το κείμενό του δεν ταιριάζει με τη σελίδα στην οποία οδηγεί.
+5. Μια σύντομη αναφορά με link σε προηγούμενο άρθρο του cryptoagora.gr ("όπως γράψαμε πρόσφατα") επιτρέπεται, αρκεί να μη φέρνει γεγονότα που δεν είναι στην πηγή.
+6. Κράτα την ίδια δομή JSON και το HTML του σώματος, μαζί με τους εσωτερικούς συνδέσμους <a> του cryptoagora.gr. Αφαίρεσε ένα link μόνο αν το κείμενό του δεν ταιριάζει με τη σελίδα στην οποία οδηγεί.
 
 Αν το άρθρο έχει σοβαρό πρόβλημα που δεν διορθώνεται (π.χ. η πηγή δεν στηρίζει το βασικό νέο, ή το θέμα δεν είναι crypto), βάλε "verdict": "reject".
 
@@ -304,6 +310,38 @@ def site_links():
     return out
 
 
+_RECENT = None
+
+
+def recent_own_posts(hours=96):
+    """Our own recent articles, used as memory (no duplicates, links to earlier coverage)."""
+    global _RECENT
+    if _RECENT is not None:
+        return _RECENT
+    out = []
+    try:
+        after = (datetime.now(timezone.utc) - timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%S")
+        r = requests.get(f"{WP_URL}/wp-json/wp/v2/posts", headers=UA, timeout=30,
+                         params={"categories": WP_CATEGORY, "after": after, "per_page": 60,
+                                 "_fields": "title,link,date"})
+        if r.status_code == 200:
+            for it in r.json():
+                t = html.unescape(BeautifulSoup(it["title"]["rendered"], "html.parser").get_text()).strip()
+                out.append((it["date"][:10], t[:120], it["link"]))
+    except Exception as e:
+        log(f"[memory] could not load recent articles: {e}")
+    _RECENT = out
+    log(f"[memory] {len(out)} own articles from the last {hours // 24} days")
+    return out
+
+
+def recent_block():
+    items = recent_own_posts()
+    if not items:
+        return "(κανένα)"
+    return "\n".join(f"- {d} | {t} | {u}" for d, t, u in items)
+
+
 def links_block():
     items = site_links()
     if not items:
@@ -313,7 +351,7 @@ def links_block():
 
 def sanitize_links(body_html):
     """Keep only internal links from the allowed list; unwrap every other <a>."""
-    allowed = {u.rstrip("/") for _, u in site_links()}
+    allowed = {u.rstrip("/") for _, u in site_links()} | {u.rstrip("/") for _, _, u in recent_own_posts()}
     soup = BeautifulSoup(body_html, "html.parser")
     kept = 0
     for a in soup.find_all("a"):
@@ -751,9 +789,16 @@ def main():
             continue
         try:
             draft = gemini(model, PROMPT.format(persona=PERSONA, persona_gen=PERSONA_GEN, source=it["source"], title=it["title"],
-                                                summary=it["summary"], text=text, links=links_block()))
+                                                summary=it["summary"], text=text, links=links_block(),
+                                                recent=recent_block()))
         except Exception as e:
             log(f"[story] skipped (writer): {type(e).__name__}: {str(e)[:200]}")
+            continue
+        if draft.get("already_covered") is True:
+            log("[story] skipped: already covered in a recent article")
+            state["skipped"].append(it["link"])
+            if PUBLISH:
+                save_state(state)
             continue
         if draft.get("crypto_relevant") is False or draft.get("sensitive") is True:
             log("[story] skipped: " + ("not about crypto" if draft.get("crypto_relevant") is False else "sensitive topic"))

@@ -58,6 +58,10 @@ SCRIPT_PROMPT = """Είσαι ο Χάμπος, ο AI δημοσιογράφος 
 8. Ξεκίνα ακριβώς με: "Καλημέρα, είμαι ο Χάμπος και αυτά είναι τα νέα του crypto για σήμερα, {date}."
    Μετά μια πρόταση με το τι θα ακούσουμε. Η εισαγωγή είναι ξεχωριστή παράγραφος.
    Κάθε θέμα είναι ΜΙΑ παράγραφος. Το κλείσιμο είναι ξεχωριστή παράγραφος.
+10. Μνήμη: παρακάτω είναι τα ΠΡΟΗΓΟΥΜΕΝΑ ΕΠΕΙΣΟΔΙΑ. Μην παρουσιάζεις σαν καινούριο κάτι που ήδη είπαμε.
+   Αν ένα θέμα έχει νέα εξέλιξη, κάνε μια σύντομη αναφορά ("Θυμάσαι που λέγαμε χθες για...") και πήγαινε στο
+   καινούριο. Τέτοιες αναφορές το πολύ 2 στο επεισόδιο. Μην ανοίγεις με το ίδιο κύριο θέμα με το χθεσινό, εκτός αν
+   υπάρχει μεγάλη εξέλιξη. Για τα παλιά επεισόδια χρησιμοποίησε μόνο ό,τι γράφει η λίστα.
 9. Κλείσε με: "Τα πλήρη άρθρα με τις πηγές τους θα τα βρεις στο cryptoagora τελεία gr. Θυμήσου ότι τίποτα
    από όσα άκουσες δεν αποτελεί επενδυτική συμβουλή. Τα λέμε αύριο."
 
@@ -70,12 +74,33 @@ SCRIPT_PROMPT = """Είσαι ο Χάμπος, ο AI δημοσιογράφος 
     {{"headline": "σύντομος τίτλος του θέματος 1 για την οθόνη, έως 70 χαρακτήρες, χωρίς παύλες", "text": "θέμα 1"}},
     {{"headline": "...", "text": "θέμα 2"}},
     {{"headline": "", "text": "το κλείσιμο"}}
-  ]
+  ],
+  "memory": ["για κάθε θέμα του επεισοδίου μία σύντομη πρόταση με το βασικό στοιχείο που είπες"]
 }}
+
+ΠΡΟΗΓΟΥΜΕΝΑ ΕΠΕΙΣΟΔΙΑ:
+{history}
 
 ΑΡΘΡΑ:
 {articles}
 """
+
+
+def history(st, today, days=7):
+    """What Χάμπος said in recent episodes, so he does not repeat himself."""
+    lines = []
+    for e in st["episodes"][-days:]:
+        if e.get("date") == today or not e.get("memory"):
+            continue
+        try:
+            ago = (datetime.fromisoformat(today) - datetime.fromisoformat(e["date"])).days
+        except ValueError:
+            continue
+        if ago < 1 or ago > days:
+            continue
+        when = "χθες" if ago == 1 else f"πριν από {ago} μέρες"
+        lines.append(f"{e['date']} ({when}):\n" + "\n".join(f"- {m}" for m in e["memory"]))
+    return "\n\n".join(lines) or "(κανένα ακόμα)"
 
 
 # ---------------- state ----------------
@@ -379,7 +404,10 @@ def main():
     date_words = f"{DAYS[athens.weekday()]} {athens.day} {MONTHS[athens.month - 1]}"
     block = "\n\n".join(f"### {a['title']}\n{a['text']}" for a in arts)
     model = ne.resolve_model()
-    s = ne.gemini(model, SCRIPT_PROMPT.format(date=date_words, articles=block))
+    past = history(st, day)
+    log("[memory] previous episodes in prompt: " + str(past.count(":\n")))
+    s = ne.gemini(model, SCRIPT_PROMPT.format(date=date_words, articles=block, history=past))
+    memory = [ne.clean(str(m)).strip()[:300] for m in (s.get("memory") or []) if str(m).strip()][:8]
     raw = s.get("paragraphs", [])
     items = [(x.get("headline", ""), x.get("text", "")) if isinstance(x, dict) else ("", x) for x in raw]
     items = [(ne.clean(h).strip(), speakable(t)) for h, t in items if t and t.strip()]
@@ -422,7 +450,7 @@ def main():
 
     ep = {"date": day, "title": title, "description": desc, "audio_url": url,
           "bytes": len(data), "duration": round(dur), "guid": f"kristi-{day}",
-          "pub_date": format_datetime(datetime.now(timezone.utc))}
+          "pub_date": format_datetime(datetime.now(timezone.utc)), "memory": memory}
     st["episodes"].append(ep)
     save(st)
     write_feed(st)

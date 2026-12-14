@@ -4,6 +4,7 @@ python maintenance.py cleanup    delete social/preview videos from the WordPress
 python maintenance.py watchdog   check that today's podcast and recent articles exist, alert on Telegram if not
 python maintenance.py chatid     show the private chats that pressed Start on the bot (to set ALERT_CHAT_ID)
 python maintenance.py test       send a test alert
+python maintenance.py weekly     weekly report on Telegram (articles, episodes, YouTube views, failed runs)
 """
 import json
 import os
@@ -146,10 +147,132 @@ def chatid():
         log("[chatid] nobody has pressed Start on the bot in the last 24 hours")
 
 
+# ---------------- weekly report ----------------
+REPO = os.environ.get("GITHUB_REPOSITORY", "cryptoagora-gr/cryptoagora-news")
+
+
+def send(text):
+    """Plain (non alert) private message."""
+    if not (TG_TOKEN and ALERT_CHAT):
+        log("[weekly] ALERT_CHAT_ID not set, report not sent")
+        return False
+    r = requests.post(f"https://api.telegram.org/bot{TG_TOKEN}/sendMessage",
+                      data={"chat_id": ALERT_CHAT, "text": text[:4000], "disable_web_page_preview": "true"},
+                      timeout=30)
+    ok = r.status_code == 200 and r.json().get("ok")
+    log(f"[weekly] report {'sent' if ok else 'failed HTTP ' + str(r.status_code)}")
+    return ok
+
+
+def yt_stats(ids):
+    """{id: (title, views)}. Uses the channel's OAuth token, falls back to the public video page."""
+    out = {}
+    cid, sec, ref = (os.environ.get(k, "").strip() for k in ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN"))
+    if cid and sec and ref and ids:
+        try:
+            tok = requests.post("https://oauth2.googleapis.com/token", timeout=30, data={
+                "client_id": cid, "client_secret": sec, "refresh_token": ref,
+                "grant_type": "refresh_token"}).json()["access_token"]
+            for i in range(0, len(ids), 50):
+                r = requests.get("https://www.googleapis.com/youtube/v3/videos", timeout=30,
+                                 params={"part": "snippet,statistics", "id": ",".join(ids[i:i + 50])},
+                                 headers={"Authorization": f"Bearer {tok}"})
+                if r.status_code != 200:
+                    log(f"[weekly] YouTube API HTTP {r.status_code}, using public pages")
+                    break
+                for v in r.json().get("items", []):
+                    out[v["id"]] = (v["snippet"]["title"], int(v["statistics"].get("viewCount", 0)))
+        except Exception as e:
+            log(f"[weekly] YouTube API failed: {type(e).__name__}")
+    for vid in ids:
+        if vid in out:
+            continue
+        try:
+            h = requests.get(f"https://www.youtube.com/watch?v={vid}", timeout=30,
+                             headers={**UA, "Accept-Language": "el,en"}, cookies={"CONSENT": "YES+1"}).text
+            m = re.search(r'"viewCount":"(\d+)"', h)
+            t = re.search(r'<meta name="title" content="([^"]*)"', h)
+            if m:
+                out[vid] = (t.group(1) if t else vid, int(m.group(1)))
+        except Exception:
+            pass
+    log(f"[weekly] YouTube stats for {len(out)} of {len(ids)} videos")
+    return out
+
+
+def failed_runs(since):
+    tok = os.environ.get("GITHUB_TOKEN", "")
+    if not tok:
+        return None
+    r = requests.get(f"https://api.github.com/repos/{REPO}/actions/runs", timeout=30,
+                     headers={"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"},
+                     params={"created": ">=" + since.strftime("%Y-%m-%d"), "per_page": 100})
+    if r.status_code != 200:
+        log(f"[weekly] GitHub runs HTTP {r.status_code}")
+        return None
+    runs = r.json().get("workflow_runs", [])
+    bad = [x for x in runs if x.get("conclusion") == "failure"]
+    return len(runs), bad
+
+
+def weekly():
+    now = datetime.now(ATHENS)
+    since = now - timedelta(days=7)
+    lines = [f"📊 Εβδομαδιαία αναφορά Χάμπου ({since.strftime('%d/%m')} έως {now.strftime('%d/%m')})", ""]
+
+    # articles
+    cat = os.environ.get("WP_CATEGORY", "13")
+    r = requests.get(f"{WP_URL}/wp-json/wp/v2/posts", headers=UA, timeout=60,
+                     params={"categories": cat, "per_page": 1, "_fields": "id",
+                             "after": since.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")})
+    n_art = r.headers.get("X-WP-Total", "?") if r.status_code == 200 else "?"
+    lines.append(f"📰 Άρθρα στο cryptoagora.gr: {n_art}")
+
+    # episodes and videos
+    try:
+        eps = json.load(open("state/podcast.json", encoding="utf-8")).get("episodes", [])
+    except FileNotFoundError:
+        eps = []
+    week = [e for e in eps if e.get("date", "") >= since.strftime("%Y-%m-%d")]
+    links = [u for e in week for u in e.get("youtube", [])]
+    lines.append(f"🎙 Επεισόδια podcast: {len(week)} από 7")
+    lines.append(f"▶️ Βίντεο στο YouTube: {len(links)} (κύρια και Shorts), τα ίδια και σε FB/IG")
+    missing = [(since + timedelta(days=d)).strftime("%d/%m") for d in range(1, 8)
+               if (since + timedelta(days=d)).strftime("%Y-%m-%d") not in {e["date"] for e in week}]
+    if missing:
+        lines.append("   Μέρες χωρίς επεισόδιο: " + ", ".join(missing))
+
+    ids = [u.rstrip("/").split("/")[-1].split("=")[-1] for u in links]
+    stats = yt_stats(ids)
+    if stats:
+        total = sum(v for _, v in stats.values())
+        lines += ["", f"👀 Προβολές YouTube στα βίντεο της εβδομάδας: {total}"]
+        top = sorted(stats.items(), key=lambda kv: -kv[1][1])[:3]
+        for vid, (title, views) in top:
+            lines.append(f"   {views} · {title[:60]} · https://youtu.be/{vid}")
+
+    # failures
+    fr = failed_runs(since)
+    if fr is not None:
+        total_runs, bad = fr
+        lines += ["", f"⚙️ Αυτόματες εκτελέσεις: {total_runs}, αποτυχίες: {len(bad)}"]
+        names = {}
+        for b in bad:
+            names[b.get("name", "?")] = names.get(b.get("name", "?"), 0) + 1
+        for n, c in names.items():
+            lines.append(f"   {n}: {c}")
+
+    lines += ["", "💶 Κόστος Gemini: https://aistudio.google.com/usage",
+              "Λεπτομέρειες: https://github.com/" + REPO + "/actions"]
+    text = "\n".join(lines)
+    log(text)
+    send(text)
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "watchdog"
     try:
-        {"cleanup": cleanup, "watchdog": watchdog, "chatid": chatid,
+        {"cleanup": cleanup, "watchdog": watchdog, "chatid": chatid, "weekly": weekly,
          "fail": lambda: alert(f"Η εργασία «{sys.argv[2] if len(sys.argv) > 2 else '?'}» απέτυχε στο GitHub.\n"
                                "https://github.com/cryptoagora-gr/cryptoagora-news/actions"),
          "test": lambda: alert("Δοκιμή: οι ειδοποιήσεις του Χάμπου δουλεύουν.")}[cmd]()
