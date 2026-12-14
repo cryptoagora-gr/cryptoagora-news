@@ -33,8 +33,8 @@ EMAIL = os.environ.get("PODCAST_EMAIL", "").strip()
 FEED_URL = os.environ.get("FEED_URL", "").strip()
 SITE = "https://cryptoagora.gr"
 VIDEO_TEST = os.environ.get("VIDEO_TEST", "").lower() == "true"
-STYLE = ("Διάβασε το παρακάτω σαν έμπειρος παρουσιαστής ειδήσεων σε ελληνικό podcast. "
-         "Ζεστός, καθαρός και φυσικός τόνος, σταθερός ρυθμός, όχι βιαστικά.")
+# No style/instruction text is ever sent to TTS: the model can read it out loud.
+TEXT_MODEL = os.environ.get("CHECK_MODEL", "gemini-flash-latest")
 
 DAYS = ["Δευτέρα", "Τρίτη", "Τετάρτη", "Πέμπτη", "Παρασκευή", "Σάββατο", "Κυριακή"]
 MONTHS = ["Ιανουαρίου", "Φεβρουαρίου", "Μαρτίου", "Απριλίου", "Μαΐου", "Ιουνίου", "Ιουλίου",
@@ -124,7 +124,7 @@ def speakable(s):
 
 # ---------------- TTS ----------------
 def tts_chunk(text):
-    body = {"contents": [{"parts": [{"text": STYLE + "\n\n" + text}]}],
+    body = {"contents": [{"parts": [{"text": text}]}],
             "generationConfig": {"responseModalities": ["AUDIO"],
                                  "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": VOICE}}}}}
     last = ""
@@ -172,12 +172,61 @@ def chunks(paragraphs, limit=900):
     return out
 
 
+def _norm_words(s, n):
+    s = re.sub(r"[^\w\s]", " ", s.lower())
+    for a, b in zip("άέήίόύώϊϋΐΰ", "αεηιουωιυιυ"):
+        s = s.replace(a, b)
+    return s.split()[:n]
+
+
+def heard_start(pcm, rate, seconds=6):
+    """Ask Gemini what the first seconds of the audio say."""
+    import base64
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate)
+        w.writeframes(pcm[: int(rate * seconds) * 2])
+    body = {"contents": [{"parts": [
+        {"inlineData": {"mimeType": "audio/wav", "data": base64.b64encode(buf.getvalue()).decode()}},
+        {"text": "Γράψε ακριβώς τις λέξεις που ακούγονται σε αυτό το ηχητικό, στα ελληνικά, χωρίς σχόλια."}]}]}
+    for attempt in range(3):
+        try:
+            r = requests.post(f"{ne.API_ROOT}/models/{TEXT_MODEL}:generateContent",
+                              headers={"x-goog-api-key": ne.API_KEY}, json=body, timeout=120)
+            if r.status_code == 200:
+                parts = r.json().get("candidates", [{}])[0].get("content", {}).get("parts", [])
+                return "".join(p.get("text", "") for p in parts if not p.get("thought"))
+            time.sleep(10)
+        except requests.RequestException:
+            time.sleep(10)
+    return None
+
+
+def starts_right(pcm, rate, text):
+    """True if the audio starts with the first words of the script (no spoken instructions)."""
+    heard = heard_start(pcm, rate)
+    if heard is None:
+        log("[tts-check] could not transcribe, accepting audio")
+        return True
+    want, got = _norm_words(text, 3), _norm_words(heard, 6)
+    hits = sum(1 for w in want if any(w[:4] == g[:4] for g in got[:5]))
+    ok = hits >= 2 and not any(g.startswith(("διαβασ", "ζεστο", "τονο")) for g in got[:4])
+    if not ok:
+        log(f"[tts-check] wrong start, heard: {heard[:80]!r}")
+    return ok
+
+
 def synthesize(paragraphs, wav_path, gap=0.6):
     """TTS each paragraph separately so we know where each one starts (for video slides and subtitles)."""
     pcm, rate, segments = b"", 24000, []
     for i, p in enumerate(paragraphs, 1):
         t0 = time.time()
-        data, rate = tts_chunk(p)
+        for tries in range(4):
+            data, rate = tts_chunk(p)
+            if starts_right(data, rate, p):
+                break
+            if tries == 3:
+                raise RuntimeError(f"TTS part {i} keeps starting with the wrong words")
         dur = len(data) / (2 * rate)
         log(f"[tts] part {i}: {len(p)} chars -> {dur:.1f}s audio in {time.time() - t0:.0f}s")
         segments.append({"start": len(pcm) / (2 * rate), "dur": dur, "slot": dur + gap})
@@ -281,8 +330,30 @@ def write_feed(st, path="docs/feed.xml"):
 
 
 # ---------------- main ----------------
+def remove_all_episodes(st):
+    """Take every episode out of the feed (Spotify follows the feed) and delete the mp3 files on WordPress."""
+    for ep in st["episodes"]:
+        stem = ep["audio_url"].rsplit("/", 1)[-1].rsplit(".", 1)[0]
+        r = requests.get(f"{ne.WP_URL}/wp-json/wp/v2/media", params={"search": stem, "per_page": 20},
+                         auth=(ne.WP_USER, ne.WP_APP_PASSWORD), headers=ne.UA, timeout=30)
+        gone = 0
+        for m in r.json() if r.status_code == 200 else []:
+            if m.get("source_url", "").rsplit("/", 1)[-1].startswith(stem):
+                d = requests.delete(f"{ne.WP_URL}/wp-json/wp/v2/media/{m['id']}", params={"force": "true"},
+                                    auth=(ne.WP_USER, ne.WP_APP_PASSWORD), headers=ne.UA, timeout=30)
+                gone += d.status_code == 200
+        log(f"[podcast] removed episode {ep['date']} ({ep['title'][:50]}), mp3 files deleted: {gone}")
+    st["episodes"] = []
+    save(st)
+    write_feed(st)
+    log("[podcast] feed now has 0 episodes")
+
+
 def main():
     st = load()
+    if os.environ.get("REMOVE_EPISODES") == "true":
+        remove_all_episodes(st)
+        return
     cover = os.environ.get("PODCAST_COVER_URL", "").strip()
     if cover and cover != st.get("cover_url"):
         st["cover_url"] = cover
