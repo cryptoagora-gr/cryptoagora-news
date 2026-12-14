@@ -334,15 +334,18 @@ def social_post(kind, path, title, caption, upload):
     log(f"[social] {kind} sent to Make: HTTP {r.status_code} {url}")
 
 
-def publish_all(segments, mp3, title, desc, date_words, arts, preview_upload=None, social_upload=None):
-    """Render main video + up to 2 Shorts, then upload. Returns list of (kind, path, url)."""
+def publish_all(segments, mp3, title, desc, date_words, arts, preview_upload=None, social_upload=None,
+                only_short=False):
+    """Render main video + up to 2 Shorts, then upload. only_short: a single Short, no main video."""
     results = []
     t0 = time.time()
-    main = make_main(segments, mp3, title, date_words)
-    log(f"[video] main {duration(main) / 60:.1f} min, {os.path.getsize(main) / 1e6:.1f} MB in {time.time() - t0:.0f}s")
+    main = None
+    if not only_short:
+        main = make_main(segments, mp3, title, date_words)
+        log(f"[video] main {duration(main) / 60:.1f} min, {os.path.getsize(main) / 1e6:.1f} MB in {time.time() - t0:.0f}s")
     shorts = []
     stories = [s for s in segments[1:-1] if s.get("headline") and 12 <= s["dur"] <= 175]
-    for i, s in enumerate(stories[:2], 1):
+    for i, s in enumerate(stories[:1 if only_short else 2], 1):
         t1 = time.time()
         sp = make_short(s, mp3, i)
         log(f"[video] short {i}: {duration(sp):.0f}s in {time.time() - t1:.0f}s")
@@ -352,9 +355,11 @@ def publish_all(segments, mp3, title, desc, date_words, arts, preview_upload=Non
     tags = ["crypto", "bitcoin", "ειδήσεις crypto", "Χάμπος", "cryptoagora", "κρυπτονομίσματα"]
     if yt_ready():
         try:
-            url = yt_upload(main, f"{title} | Τα νέα του crypto με τον Χάμπο", full_desc, tags, YT_PRIVACY)
-            log(f"[youtube] main uploaded {url}")
-            results.append(("main", main, url))
+            url = "https://cryptoagora.gr"
+            if main:
+                url = yt_upload(main, f"{title} | Τα νέα του crypto με τον Χάμπο", full_desc, tags, YT_PRIVACY)
+                log(f"[youtube] main uploaded {url}")
+                results.append(("main", main, url))
             for i, (s, sp) in enumerate(shorts, 1):
                 d = (s["headline"] + "\n\nΌλα τα νέα της ημέρας: " + url + "\n\n" + full_desc.split("\n\nΣε αυτό")[0]
                      + f"\n\nTelegram: {TELEGRAM}\nKraken (affiliate link): {KRAKEN}\n\n"
@@ -369,7 +374,7 @@ def publish_all(segments, mp3, title, desc, date_words, arts, preview_upload=Non
     if SOCIAL_HOOK and social_upload:
         tail = ("\n\nΌλα τα άρθρα με τις πηγές στο cryptoagora.gr\n"
                 "Δημιουργήθηκε με AI. Δεν αποτελεί επενδυτική συμβουλή.\n#crypto #bitcoin #κρυπτονομίσματα #ειδήσεις")
-        jobs = [("main", main, f"{title} | Τα νέα του crypto με τον Χάμπο", f"{title}\n\n{desc}" + tail)]
+        jobs = [("main", main, f"{title} | Τα νέα του crypto με τον Χάμπο", f"{title}\n\n{desc}" + tail)] if main else []
         jobs += [("short", sp, s["headline"], s["headline"] + "\n\nΤα νέα της ημέρας με τον Χάμπο." + tail)
                  for s, sp in shorts]
         for kind, p, t, cap in jobs:
@@ -380,7 +385,7 @@ def publish_all(segments, mp3, title, desc, date_words, arts, preview_upload=Non
     elif not SOCIAL_HOOK:
         log("[social] Facebook/Instagram not connected, skipping")
     if preview_upload:
-        for kind, p in [("main", main)] + [("short", sp) for _, sp in shorts]:
+        for kind, p in ([("main", main)] if main else []) + [("short", sp) for _, sp in shorts]:
             try:
                 u = preview_upload(open(p, "rb").read(), os.path.basename(p).replace(".mp4", "-preview.mp4"),
                                    "video/mp4")

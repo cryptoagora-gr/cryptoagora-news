@@ -33,6 +33,7 @@ EMAIL = os.environ.get("PODCAST_EMAIL", "").strip()
 FEED_URL = os.environ.get("FEED_URL", "").strip()
 SITE = "https://cryptoagora.gr"
 VIDEO_TEST = os.environ.get("VIDEO_TEST", "").lower() == "true"
+SHORT_ONLY = os.environ.get("SHORT_ONLY", "").lower() == "true"
 # No style/instruction text is ever sent to TTS: the model can read it out loud.
 TEXT_MODEL = os.environ.get("CHECK_MODEL", "gemini-flash-latest")
 
@@ -360,7 +361,7 @@ def main():
         log(f"[podcast] cover set to {cover}")
     athens = datetime.now(ZoneInfo("Europe/Athens"))
     day = athens.strftime("%Y-%m-%d")
-    if any(e["date"] == day for e in st["episodes"]) and os.environ.get("FORCE") != "true" and not VIDEO_TEST:
+    if any(e["date"] == day for e in st["episodes"]) and os.environ.get("FORCE") != "true" and not VIDEO_TEST and not SHORT_ONLY:
         log(f"[podcast] episode for {day} already exists")
         write_feed(st)
         return
@@ -401,6 +402,13 @@ def main():
         seg["headline"], seg["text"] = h, t
     to_mp3("output/ep.wav", "output/ep.mp3", title)
     data = open("output/ep.mp3", "rb").read()
+
+    if SHORT_ONLY:
+        log("[podcast] short only mode: one public Short to YouTube, Facebook and Instagram, podcast not changed")
+        import video
+        video.publish_all(segs, "output/ep.mp3", vtitle, desc, date_words, arts, social_upload=wp_upload,
+                          only_short=True)
+        return
 
     if VIDEO_TEST:
         log("[podcast] video test mode: podcast feed and state are not changed, YouTube uploads are private")
