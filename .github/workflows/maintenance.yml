@@ -4,16 +4,18 @@ on:
   schedule:
     - cron: "13 1 * * *"    # 03:13 Athens: delete old social videos from WordPress
     - cron: "13 9 * * *"    # 11:13 Athens: check today's podcast and articles, alert on Telegram
+    - cron: "13 18 * * 0"   # Sunday 20:13 Athens: weekly report on Telegram
   workflow_dispatch:
     inputs:
       task:
         description: "What to run"
         type: choice
-        options: [watchdog, cleanup, test, chatid]
+        options: [watchdog, cleanup, weekly, test, chatid]
         default: watchdog
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   maintenance:
@@ -33,9 +35,17 @@ jobs:
           WP_CATEGORY: ${{ vars.WP_CATEGORY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           ALERT_CHAT_ID: ${{ vars.ALERT_CHAT_ID }}
+          GITHUB_TOKEN: ${{ github.token }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_BUTCHER_TOKEN }}
         run: |
           TASK="${{ inputs.task }}"
           if [ -z "$TASK" ]; then
-            if [ "${{ github.event.schedule }}" = "13 1 * * *" ]; then TASK=cleanup; else TASK=watchdog; fi
+            case "${{ github.event.schedule }}" in
+              "13 1 * * *") TASK=cleanup ;;
+              "13 18 * * 0") TASK=weekly ;;
+              *) TASK=watchdog ;;
+            esac
           fi
           python -u maintenance.py "$TASK"
