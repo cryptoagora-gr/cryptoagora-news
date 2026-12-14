@@ -12,7 +12,11 @@ on:
         type: boolean
         default: false
       video_test:
-        description: "Only make a test video (no podcast episode, no YouTube upload)"
+        description: "Only make a test video (no podcast episode, YouTube upload is private)"
+        type: boolean
+        default: false
+      remove_episodes:
+        description: "Remove ALL episodes from the feed and delete their mp3 files"
         type: boolean
         default: false
 
@@ -46,6 +50,7 @@ jobs:
           FEED_URL: ${{ vars.FEED_URL }}
           PODCAST_COVER_URL: ${{ vars.PODCAST_COVER_URL }}
           FORCE: ${{ inputs.force }}
+          REMOVE_EPISODES: ${{ inputs.remove_episodes }}
           VIDEO_TEST: ${{ inputs.video_test }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
