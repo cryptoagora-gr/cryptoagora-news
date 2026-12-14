@@ -1,21 +1,33 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>Crypto Ειδήσεις με την Kristi</title>
-    <link>https://cryptoagora.gr/kristi/</link>
+    <title>Crypto Ειδήσεις με τον Χάμπο</title>
+    <link>https://cryptoagora.gr/champos/</link>
     <language>el</language>
-    <description>Κάθε πρωί, η Kristi, η AI δημοσιογράφος του cryptoagora.gr, σου λέει σε λίγα λεπτά τα σημαντικότερα νέα του crypto στα ελληνικά. Τα επεισόδια δημιουργούνται αυτόματα με τεχνητή νοημοσύνη από δημοσιευμένες πηγές και δεν αποτελούν επενδυτική συμβουλή.</description>
-    <itunes:summary>Κάθε πρωί, η Kristi, η AI δημοσιογράφος του cryptoagora.gr, σου λέει σε λίγα λεπτά τα σημαντικότερα νέα του crypto στα ελληνικά. Τα επεισόδια δημιουργούνται αυτόματα με τεχνητή νοημοσύνη από δημοσιευμένες πηγές και δεν αποτελούν επενδυτική συμβουλή.</itunes:summary>
-    <itunes:author>Kristi AI, cryptoagora.gr</itunes:author>
+    <description>Κάθε πρωί, ο Χάμπος, ο AI δημοσιογράφος του cryptoagora.gr, σου λέει σε λίγα λεπτά τα σημαντικότερα νέα του crypto στα ελληνικά. Τα επεισόδια δημιουργούνται αυτόματα με τεχνητή νοημοσύνη από δημοσιευμένες πηγές και δεν αποτελούν επενδυτική συμβουλή.</description>
+    <itunes:summary>Κάθε πρωί, ο Χάμπος, ο AI δημοσιογράφος του cryptoagora.gr, σου λέει σε λίγα λεπτά τα σημαντικότερα νέα του crypto στα ελληνικά. Τα επεισόδια δημιουργούνται αυτόματα με τεχνητή νοημοσύνη από δημοσιευμένες πηγές και δεν αποτελούν επενδυτική συμβουλή.</itunes:summary>
+    <itunes:author>Χάμπος AI, cryptoagora.gr</itunes:author>
     <itunes:owner><itunes:name>cryptoagora.gr</itunes:name><itunes:email>gilthannas+kristi@gmail.com</itunes:email></itunes:owner>
-    <itunes:image href="https://cryptoagora.gr/wp-content/uploads/2026/12/kristi-podcast-cover-v2.jpg"/>
-    <image><url>https://cryptoagora.gr/wp-content/uploads/2026/12/kristi-podcast-cover-v2.jpg</url><title>Crypto Ειδήσεις με την Kristi</title><link>https://cryptoagora.gr/kristi/</link></image>
+    <itunes:image href="https://cryptoagora.gr/wp-content/uploads/2026/12/champos-podcast-cover.jpg"/>
+    <image><url>https://cryptoagora.gr/wp-content/uploads/2026/12/champos-podcast-cover.jpg</url><title>Crypto Ειδήσεις με τον Χάμπο</title><link>https://cryptoagora.gr/champos/</link></image>
     <itunes:category text="News"><itunes:category text="Tech News"/></itunes:category>
     <itunes:category text="Business"><itunes:category text="Investing"/></itunes:category>
     <itunes:explicit>false</itunes:explicit>
     <itunes:type>episodic</itunes:type>
-    <lastBuildDate>Sun, 13 Dec 2026 21:28:30 +0000</lastBuildDate>
+    <lastBuildDate>Mon, 14 Dec 2026 06:52:23 +0000</lastBuildDate>
     <atom:link href="https://cryptoagora-gr.github.io/cryptoagora-news/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>14/12: Κβαντικός συναγερμός στο Bitcoin και ανοδική ανάσα στην αγορά</title>
+      <description>Μαζικές μετακινήσεις δισεκατομμυρίων σε Bitcoin υπό τον φόβο κβαντικών απειλών, αναβαθμίσεις στο Ethereum και η πρώτη θετική εβδομάδα της αγοράς μετά από δύο μήνες απωλειών. Ο Χάμπος σχολιάζει τις σημαντικότερες ειδήσεις της ημέρας. Τα πλήρη άρθρα στο cryptoagora.gr. Δεν αποτελεί επενδυτική συμβουλή.</description>
+      <itunes:summary>Μαζικές μετακινήσεις δισεκατομμυρίων σε Bitcoin υπό τον φόβο κβαντικών απειλών, αναβαθμίσεις στο Ethereum και η πρώτη θετική εβδομάδα της αγοράς μετά από δύο μήνες απωλειών. Ο Χάμπος σχολιάζει τις σημαντικότερες ειδήσεις της ημέρας. Τα πλήρη άρθρα στο cryptoagora.gr. Δεν αποτελεί επενδυτική συμβουλή.</itunes:summary>
+      <enclosure url="https://cryptoagora.gr/wp-content/uploads/2026/12/kristi-podcast-2026-12-14.mp3" length="2506755" type="audio/mpeg"/>
+      <guid isPermaLink="false">kristi-2026-12-14</guid>
+      <pubDate>Mon, 14 Dec 2026 06:52:23 +0000</pubDate>
+      <itunes:duration>313</itunes:duration>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:explicit>false</itunes:explicit>
+      <link>https://cryptoagora.gr/category/eidiseis/</link>
+    </item>
     <item>
       <title>13/12: Ανάσα για τα Bitcoin ETFs και αφύπνιση παλιών πορτοφολιών</title>
       <description>Στο σημερινό επεισόδιο εξετάζουμε την επιστροφή των εισροών στα spot Bitcoin ETFs, τη μυστηριώδη ενεργοποίηση ενός πορτοφολιού μετά από δεκαπέντε χρόνια, την απόφαση της Goldman Sachs να αποσύρει το δικό της fund και το νέο χτύπημα χάκερ στο οικοσύστημα Solana. Τα πλήρη άρθρα στο cryptoagora.gr. Δεν αποτελεί επενδυτική συμβουλή.</description>
