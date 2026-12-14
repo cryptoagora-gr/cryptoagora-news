@@ -12,7 +12,7 @@ on:
         type: boolean
         default: false
       video_test:
-        description: "Only make a test video (no podcast episode, YouTube upload is private)"
+        description: "Only make a test video (no podcast episode, no YouTube upload)"
         type: boolean
         default: false
       remove_episodes:
@@ -54,7 +54,7 @@ jobs:
           VIDEO_TEST: ${{ inputs.video_test }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
-          YT_REFRESH_TOKEN: ${{ secrets.YT_BUTCHER_TOKEN }}
+          YT_REFRESH_TOKEN: ${{ !inputs.video_test && secrets.YT_BUTCHER_TOKEN || '' }}
         run: python -u podcast.py 2>&1 | tee podcast-log.txt; exit ${PIPESTATUS[0]}
         shell: bash
       - name: Keep log and videos
