@@ -19,6 +19,10 @@ on:
         description: "Post ONE public Short now (YouTube, Facebook, Instagram), podcast not changed"
         type: boolean
         default: false
+      skip_social:
+        description: "Do not post to Facebook/Instagram (YouTube only)"
+        type: boolean
+        default: false
       remove_episodes:
         description: "Remove ALL episodes from the feed and delete their mp3 files"
         type: boolean
@@ -58,7 +62,7 @@ jobs:
           SHORT_ONLY: ${{ inputs.short_only }}
           VIDEO_TEST: ${{ inputs.video_test }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
-          MAKE_WEBHOOK_URL: ${{ !inputs.video_test && secrets.MAKE_WEBHOOK_URL || '' }}
+          MAKE_WEBHOOK_URL: ${{ !inputs.video_test && !inputs.skip_social && secrets.MAKE_WEBHOOK_URL || '' }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ !inputs.video_test && secrets.YT_BUTCHER_TOKEN || '' }}
         run: python -u podcast.py 2>&1 | tee podcast-log.txt; exit ${PIPESTATUS[0]}
