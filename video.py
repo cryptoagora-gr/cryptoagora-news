@@ -272,7 +272,10 @@ def yt_token():
         "client_id": YT_ID, "client_secret": YT_SECRET, "refresh_token": YT_REFRESH,
         "grant_type": "refresh_token"}, timeout=30)
     if r.status_code != 200:
-        raise RuntimeError(f"YouTube token HTTP {r.status_code}: {r.json().get('error', '')}")
+        j = r.json()
+        kind = "refresh token" if YT_REFRESH.startswith("1//") else ("ACCESS token, wrong value" if YT_REFRESH.startswith("ya29") else "unknown format")
+        raise RuntimeError(f"YouTube token HTTP {r.status_code}: {j.get('error', '')} ({j.get('error_description', '')}); "
+                           f"stored value looks like: {kind}, length {len(YT_REFRESH)}")
     return r.json()["access_token"]
 
 
