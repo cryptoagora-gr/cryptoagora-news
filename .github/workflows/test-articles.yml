@@ -17,6 +17,8 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           ARTICLE_COUNT: "3"
+          WP_URL: https://cryptoagora.gr
+          WP_CATEGORY: ${{ vars.WP_CATEGORY }}
         run: python news_engine.py
       - uses: actions/upload-artifact@v4
         if: always()
