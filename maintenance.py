@@ -204,15 +204,15 @@ def failed_runs(since):
     tok = os.environ.get("GITHUB_TOKEN", "")
     if not tok:
         return None
-    r = requests.get(f"https://api.github.com/repos/{REPO}/actions/runs", timeout=30,
-                     headers={"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"},
-                     params={"created": ">=" + since.strftime("%Y-%m-%d"), "per_page": 100})
-    if r.status_code != 200:
-        log(f"[weekly] GitHub runs HTTP {r.status_code}")
+    h = {"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"}
+    base = {"created": ">=" + since.strftime("%Y-%m-%d"), "per_page": 100}
+    r = requests.get(f"https://api.github.com/repos/{REPO}/actions/runs", timeout=30, headers=h, params=base)
+    f = requests.get(f"https://api.github.com/repos/{REPO}/actions/runs", timeout=30, headers=h,
+                     params={**base, "status": "failure"})
+    if r.status_code != 200 or f.status_code != 200:
+        log(f"[weekly] GitHub runs HTTP {r.status_code}/{f.status_code}")
         return None
-    runs = r.json().get("workflow_runs", [])
-    bad = [x for x in runs if x.get("conclusion") == "failure"]
-    return len(runs), bad
+    return r.json().get("total_count", 0), f.json().get("workflow_runs", [])
 
 
 def weekly():
