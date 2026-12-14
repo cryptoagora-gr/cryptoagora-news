@@ -452,7 +452,23 @@ if __name__ == "__main__":
         raise SystemExit(143)
 
     signal.signal(signal.SIGTERM, _term)
+    crash = None
     try:
         main()
+    except BaseException as e:
+        crash = e
+        raise
     finally:
         write_run_report()
+        try:
+            import maintenance
+            issues = [l for l in ne.RUN_LOG if re.search(r"failed|WRONG START|crashed|Traceback", l)]
+            if crash is not None and not isinstance(crash, SystemExit):
+                issues.append(f"το podcast σταμάτησε με σφάλμα: {type(crash).__name__}: {str(crash)[:200]}")
+            elif isinstance(crash, SystemExit) and crash.code not in (0, None):
+                issues.append(f"το podcast σταμάτησε (κωδικός {crash.code})")
+            if issues:
+                maintenance.alert("Πρόβλημα στο πρωινό podcast/βίντεο:\n• " + "\n• ".join(issues[:8]) +
+                                  "\n\nhttps://github.com/cryptoagora-gr/cryptoagora-news/actions")
+        except Exception as e:
+            print(f"[alert] could not send: {e}")
