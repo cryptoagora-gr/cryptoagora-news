@@ -246,9 +246,22 @@
    "seo": true,
    "focus_keyword": "short θέσεις στο Bitcoin",
    "topic": "bitcoin"
+  },
+  {
+   "date": "2026-12-15T01:54+00:00",
+   "source_url": "https://cryptoslate.com/etherscan-confirms-server-exploitation-as-ethereum-users-await-answers-on-data-exposure/",
+   "original_title": "Etherscan confirms server exploitation as Ethereum users await answers on data exposure",
+   "wp_id": 712,
+   "wp_link": "https://cryptoagora.gr/paraviasi-server-sto-etherscan-se-synagermo-oi-christes-gia-ta/",
+   "cover_v": 2,
+   "seo": true,
+   "focus_keyword": "παραβίαση server στο Etherscan",
+   "topic": "markets"
   }
  ],
  "skipped": [
-  "https://cointelegraph.com/news/sports-betting-reportedly-linked-to-increases-in-us-bankruptcy-suicide?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound"
+  "https://cointelegraph.com/news/sports-betting-reportedly-linked-to-increases-in-us-bankruptcy-suicide?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+  "https://cryptoslate.com/businesses-using-multiple-ai-models-may-be-diversifying-less-than-they-think/",
+  "https://cointelegraph.com/news/coalition-of-24-us-states-sue-to-block-cftcs-new-prediction-market-rule?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound"
  ]
 }
