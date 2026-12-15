@@ -2,7 +2,7 @@ name: Publish news
 
 on:
   schedule:
-    - cron: "17 */3 * * *"
+    - cron: "17 4,7,10,13,17 * * *"
   workflow_dispatch:
     inputs:
       telegram_test:
@@ -40,8 +40,8 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ vars.TELEGRAM_CHAT_ID }}
           TELEGRAM_TEST: ${{ inputs.telegram_test }}
-          ARTICLE_COUNT: "2"
-          MAX_PER_DAY: "12"
+          ARTICLE_COUNT: "1"
+          MAX_PER_DAY: "5"
         run: python news_engine.py
       - name: Alert on failure
         if: failure()
