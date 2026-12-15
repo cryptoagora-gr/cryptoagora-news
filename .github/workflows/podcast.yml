@@ -2,9 +2,11 @@ name: Podcast
 
 on:
   schedule:
+    # GitHub often starts scheduled runs 1 to 2 hours late, so the first try is early.
+    # Later tries do nothing if today's episode already exists.
+    - cron: "53 3 * * *"
     - cron: "23 5 * * *"
     - cron: "47 6 * * *"
-    - cron: "37 8 * * *"
   workflow_dispatch:
     inputs:
       force:

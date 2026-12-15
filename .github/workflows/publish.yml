@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: publish-news
@@ -58,3 +59,19 @@ jobs:
             git diff --cached --quiet || git commit -m "Update published list"
             git push
           fi
+      - name: Start the podcast if today's episode is missing
+        if: always() && !inputs.telegram_test
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          hour=$(TZ=Europe/Athens date +%-H)
+          today=$(TZ=Europe/Athens date +%F)
+          if [ "$hour" -lt 7 ] || [ "$hour" -ge 14 ]; then exit 0; fi
+          git pull -q || true
+          if grep -q "\"date\": \"$today\"" state/podcast.json 2>/dev/null; then
+            echo "episode for $today exists"; exit 0
+          fi
+          busy=$(gh run list --workflow podcast.yml --limit 5 --json status -q '[.[] | select(.status != "completed")] | length')
+          if [ "$busy" != "0" ]; then echo "podcast already running"; exit 0; fi
+          echo "no episode for $today yet, starting the podcast"
+          gh workflow run podcast.yml
