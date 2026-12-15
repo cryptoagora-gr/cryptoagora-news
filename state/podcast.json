@@ -1,4 +1,26 @@
 {
-  "episodes": [],
+  "episodes": [
+    {
+      "date": "2026-12-15",
+      "title": "15/12: Κβαντικοί φόβοι στο Bitcoin και παραβίαση στο Etherscan",
+      "description": "Στο σημερινό επεισόδιο εξετάζουμε τη μαζική μετακίνηση 30 δισεκατομμυρίων δολαρίων σε Bitcoin υπό τον φόβο των κβαντικών υπολογιστών. Επίσης, αναλύουμε το περιστατικό παραβίασης server στο Etherscan, τις πιέσεις στην τιμή του Bitcoin από τη Fed και τα νέα crypto ETP στην Ιταλία. Τα πλήρη άρθρα στο cryptoagora.gr. Δεν αποτελεί επενδυτική συμβουλή.",
+      "audio_url": "https://cryptoagora.gr/wp-content/uploads/2026/12/kristi-podcast-2026-12-15.mp3",
+      "bytes": 1775097,
+      "duration": 222,
+      "guid": "kristi-2026-12-15",
+      "pub_date": "Tue, 15 Dec 2026 06:57:07 +0000",
+      "memory": [
+        "Πάνω από 30 δισεκατομμύρια δολάρια σε Bitcoin μετακινήθηκαν από ευάλωτες διευθύνσεις λόγω ανησυχιών για κβαντικούς υπολογιστές.",
+        "Το Etherscan αντιμετώπισε παραβίαση σε server μέσω ευπαθειών λογισμικού της Microsoft και ανανέωσε τα διαπιστευτήριά του.",
+        "Το Bitcoin υποχώρησε στα 46.565 δολάρια εν μέσω επιθετικών δηλώσεων της Fed και αύξησης των short θέσεων στα futures του CME.",
+        "Η Bitwise ετοιμάζει δέκα crypto ETP για ιδιώτες στην Borsa Italiana με ισχύ από τον Ιανουάριο του 2027."
+      ],
+      "youtube": [
+        "https://youtu.be/CIUBW1By3Bw",
+        "https://youtu.be/hnyIhD0mMg4",
+        "https://youtu.be/wwoUjwV7SIk"
+      ]
+    }
+  ],
   "cover_url": "https://cryptoagora.gr/wp-content/uploads/2026/12/champos-podcast-cover.jpg"
 }

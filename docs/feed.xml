@@ -14,8 +14,19 @@
     <itunes:category text="Business"><itunes:category text="Investing"/></itunes:category>
     <itunes:explicit>false</itunes:explicit>
     <itunes:type>episodic</itunes:type>
-    <lastBuildDate>Mon, 14 Dec 2026 12:23:14 +0000</lastBuildDate>
+    <lastBuildDate>Tue, 15 Dec 2026 06:57:07 +0000</lastBuildDate>
     <atom:link href="https://cryptoagora-gr.github.io/cryptoagora-news/feed.xml" rel="self" type="application/rss+xml"/>
-
+    <item>
+      <title>15/12: Κβαντικοί φόβοι στο Bitcoin και παραβίαση στο Etherscan</title>
+      <description>Στο σημερινό επεισόδιο εξετάζουμε τη μαζική μετακίνηση 30 δισεκατομμυρίων δολαρίων σε Bitcoin υπό τον φόβο των κβαντικών υπολογιστών. Επίσης, αναλύουμε το περιστατικό παραβίασης server στο Etherscan, τις πιέσεις στην τιμή του Bitcoin από τη Fed και τα νέα crypto ETP στην Ιταλία. Τα πλήρη άρθρα στο cryptoagora.gr. Δεν αποτελεί επενδυτική συμβουλή.</description>
+      <itunes:summary>Στο σημερινό επεισόδιο εξετάζουμε τη μαζική μετακίνηση 30 δισεκατομμυρίων δολαρίων σε Bitcoin υπό τον φόβο των κβαντικών υπολογιστών. Επίσης, αναλύουμε το περιστατικό παραβίασης server στο Etherscan, τις πιέσεις στην τιμή του Bitcoin από τη Fed και τα νέα crypto ETP στην Ιταλία. Τα πλήρη άρθρα στο cryptoagora.gr. Δεν αποτελεί επενδυτική συμβουλή.</itunes:summary>
+      <enclosure url="https://cryptoagora.gr/wp-content/uploads/2026/12/kristi-podcast-2026-12-15.mp3" length="1775097" type="audio/mpeg"/>
+      <guid isPermaLink="false">kristi-2026-12-15</guid>
+      <pubDate>Tue, 15 Dec 2026 06:57:07 +0000</pubDate>
+      <itunes:duration>222</itunes:duration>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:explicit>false</itunes:explicit>
+      <link>https://cryptoagora.gr/category/eidiseis/</link>
+    </item>
   </channel>
 </rss>
