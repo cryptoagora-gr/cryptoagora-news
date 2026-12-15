@@ -268,6 +268,28 @@
    "seo": true,
    "focus_keyword": "Bitcoin mining",
    "topic": "bitcoin"
+  },
+  {
+   "date": "2026-12-15T08:10+00:00",
+   "source_url": "https://cointelegraph.com/markets/bitcoin-below-45k-tech-sell-off-asia?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+   "original_title": "Bitcoin falls below $45K as tech sell-off spreads to Asia",
+   "wp_id": 720,
+   "wp_link": "https://cryptoagora.gr/ptosi-timis-bitcoin-kato-apo-tis-45-000-dolaria-logo-pieseon-stin/",
+   "cover_v": 2,
+   "seo": true,
+   "focus_keyword": "πτώση τιμής Bitcoin",
+   "topic": "bitcoin"
+  },
+  {
+   "date": "2026-12-15T08:10+00:00",
+   "source_url": "https://cryptoslate.com/bittensors-answer-to-quantum-computing-creates-a-new-centralization-risk-for-tao-holders/",
+   "original_title": "Bittensor’s answer to quantum computing creates a new centralization risk for TAO holders",
+   "wp_id": 722,
+   "wp_link": "https://cryptoagora.gr/bittensor-kai-kvantikoi-ypologistes-nees-exousies-root-sto-tao/",
+   "cover_v": 2,
+   "seo": true,
+   "focus_keyword": "Bittensor και κβαντικοί υπολογιστές",
+   "topic": "tech"
   }
  ],
  "skipped": [
