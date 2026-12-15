@@ -28,7 +28,34 @@ TTS_MODELS = ["gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.
 SHOW_TITLE = os.environ.get("PODCAST_TITLE", "Crypto Ειδήσεις με τον Χάμπο").strip()
 SHOW_DESC = ("Κάθε πρωί, ο Χάμπος, ο AI δημοσιογράφος του cryptoagora.gr, σου λέει σε λίγα λεπτά τα σημαντικότερα "
              "νέα του crypto στα ελληνικά. Τα επεισόδια δημιουργούνται αυτόματα με τεχνητή νοημοσύνη από "
-             "δημοσιευμένες πηγές και δεν αποτελούν επενδυτική συμβουλή.")
+             "δημοσιευμένες πηγές και δεν αποτελούν επενδυτική συμβουλή.\n\n"
+             "Άρθρα κάθε 3 ώρες: https://cryptoagora.gr\n"
+             "Βίντεο: https://www.youtube.com/@cryptobutcher\n"
+             "Telegram: https://t.me/AlphaReaperCrypto\n"
+             "Instagram, Facebook, TikTok: champos.kai.fotis\n"
+             "Όλα τα links: https://linktr.ee/Crypt0butcher")
+SHOW_AUTHOR = "Χάμπος και Φώτης, cryptoagora.gr"
+LINKS = [
+    ("📰 Όλα τα άρθρα με τις πηγές", "https://cryptoagora.gr"),
+    ("▶️ YouTube", "https://www.youtube.com/@cryptobutcher"),
+    ("💬 Κανάλι Telegram", "https://t.me/AlphaReaperCrypto"),
+    ("📸 Instagram", "https://www.instagram.com/champos.kai.fotis/"),
+    ("📲 Facebook", "https://www.facebook.com/champos.kai.fotis"),
+    ("🎵 TikTok", "https://www.tiktok.com/@champos.kai.fotis"),
+    ("📚 Τα βιβλία μας", "https://www.amazon.com/stores/CryptoAgora/author/B0HC56KVX1"),
+    ("✉️ Επικοινωνία", "https://t.me/CryptoButche"),
+    ("🔗 Όλα μαζί", "https://linktr.ee/Crypt0butcher"),
+]
+
+
+def episode_html(e):
+    """Episode notes for Spotify/Apple: summary, the day's video, all links."""
+    parts = [f"<p>{escape(e['description'])}</p>"]
+    yt = [u for u in e.get("youtube", []) if u]
+    if yt:
+        parts.append(f'<p>▶️ Δες το σημερινό βίντεο: <a href="{escape(yt[0])}">{escape(yt[0])}</a></p>')
+    parts.append("<p>" + "<br>".join(f'{t}: <a href="{u}">{u}</a>' for t, u in LINKS) + "</p>")
+    return "".join(parts).replace("]]>", "]]&gt;")
 EMAIL = os.environ.get("PODCAST_EMAIL", "").strip()
 FEED_URL = os.environ.get("FEED_URL", "").strip()
 SITE = "https://cryptoagora.gr"
@@ -316,7 +343,8 @@ def write_feed(st, path="docs/feed.xml"):
     for e in reversed(st["episodes"][-300:]):
         items.append(f"""    <item>
       <title>{escape(e['title'])}</title>
-      <description>{escape(e['description'])}</description>
+      <description><![CDATA[{episode_html(e)}]]></description>
+      <content:encoded><![CDATA[{episode_html(e)}]]></content:encoded>
       <itunes:summary>{escape(e['description'])}</itunes:summary>
       <enclosure url="{escape(e['audio_url'])}" length="{e['bytes']}" type="audio/mpeg"/>
       <guid isPermaLink="false">{escape(e['guid'])}</guid>
@@ -330,14 +358,14 @@ def write_feed(st, path="docs/feed.xml"):
     owner = (f"\n    <itunes:owner><itunes:name>cryptoagora.gr</itunes:name>"
              f"<itunes:email>{escape(EMAIL)}</itunes:email></itunes:owner>") if EMAIL else ""
     xml = f"""<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:atom="http://www.w3.org/2005/Atom">
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
   <channel>
     <title>{escape(SHOW_TITLE)}</title>
     <link>{SITE}/champos/</link>
     <language>el</language>
     <description>{escape(SHOW_DESC)}</description>
     <itunes:summary>{escape(SHOW_DESC)}</itunes:summary>
-    <itunes:author>Χάμπος AI, cryptoagora.gr</itunes:author>{owner}
+    <itunes:author>{escape(SHOW_AUTHOR)}</itunes:author>{owner}
     <itunes:image href="{escape(st.get('cover_url', ''))}"/>
     <image><url>{escape(st.get('cover_url', ''))}</url><title>{escape(SHOW_TITLE)}</title><link>{SITE}/champos/</link></image>
     <itunes:category text="News"><itunes:category text="Tech News"/></itunes:category>
@@ -461,6 +489,7 @@ def main():
             res = video.publish_all(segs, "output/ep.mp3", vtitle, desc, date_words, arts, social_upload=wp_upload)
             ep["youtube"] = [u for k, _, u in res if not k.endswith("preview")]
             save(st)
+            write_feed(st)  # episode notes now include the day's video
         except Exception as e:
             log(f"[video] failed: {e}")
 
