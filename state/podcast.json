@@ -20,6 +20,27 @@
         "https://youtu.be/hnyIhD0mMg4",
         "https://youtu.be/wwoUjwV7SIk"
       ]
+    },
+    {
+      "date": "2026-12-16",
+      "title": "16/12: Βουτιά για το Bitcoin κάτω από τα 44.000 δολάρια και διαρροή στην Trezor",
+      "description": "Η νέα πτώση της τιμής του Bitcoin κάτω από τα 44.000 δολάρια και η διαρροή δεδομένων σε συνεργάτη της Trezor. Όλες οι εξελίξεις γύρω από το Bittensor και το νέο πρωτόκολλο mining. Τα πλήρη άρθρα στο cryptoagora.gr. Δεν αποτελεί επενδυτική συμβουλή.",
+      "audio_url": "https://cryptoagora.gr/wp-content/uploads/2026/12/kristi-podcast-2026-12-16.mp3",
+      "bytes": 1753389,
+      "duration": 219,
+      "guid": "kristi-2026-12-16",
+      "pub_date": "Wed, 16 Dec 2026 04:32:21 +0000",
+      "memory": [
+        "Η τιμή του Bitcoin έπεσε πρόσκαιρα κάτω από τα σαράντα τέσσερα χιλιάδες δολάρια εξαιτίας ισχυρού δολαρίου και πιέσεων στον τεχνολογικό τομέα.",
+        "Διαρροή δεδομένων στον συνεργάτη Skladon της Trezor εξέθεσε στοιχεία επικοινωνίας άνω των εκατόν δεκατεσσάρων χιλιάδων πελατών.",
+        "Η αναβάθμιση του Bittensor έδωσε εξουσίες παγώματος λογαριασμών στην αρχή root για προστασία από κβαντικούς υπολογιστές.",
+        "Το πρωτόκολλο Stratum Local επιτρέπει σε οικιακούς miners να εξορύσσουν Bitcoin μέσω τοπικού κόμβου χωρίς παραδοσιακά pools."
+      ],
+      "youtube": [
+        "https://youtu.be/cc7jO6lgwso",
+        "https://youtu.be/ALMyokBF25E",
+        "https://youtu.be/a_WCN3HItpU"
+      ]
     }
   ],
   "cover_url": "https://cryptoagora.gr/wp-content/uploads/2026/12/champos-podcast-cover.jpg"
