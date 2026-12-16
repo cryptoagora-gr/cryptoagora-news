@@ -107,6 +107,19 @@ ROUNDUP = re.compile(
 )
 
 
+# Articles about where a price may go are allowed, but always carry their own disclaimer.
+FORECAST = re.compile(
+    r"price (prediction|analysis|target|forecast|outlook|roadmap)|\b(forecasts?|predicts?|predictions?)\b|"
+    r"\banalysts?\b.{0,60}\b(rally|breakout|target|roadmap|bottom|upside|downside)\b|"
+    r"\b(potential|towards?)\s+\$\s*\d[\d,.]*k?\b(?!\s*(million|billion|trillion|[mb]n))",
+    re.I,
+)
+
+
+def is_forecast(draft, original_title):
+    return draft.get("price_forecast") is True or bool(FORECAST.search(original_title or ""))
+
+
 def pick(items, n):
     chosen = []
     for it in items:
@@ -169,15 +182,18 @@ PROMPT = """Είσαι ο {persona}, ο AI δημοσιογράφος του cry
 10. Εσωτερικοί σύνδεσμοι: πρόσθεσε στο body_html 1 έως 3 links <a href="..."> ΜΟΝΟ προς σελίδες από τη ΛΙΣΤΑ ΣΕΛΙΔΩΝ ΤΟΥ SITE πιο κάτω, και μόνο όπου ταιριάζουν φυσικά στο κείμενο (π.χ. η λέξη stablecoin οδηγεί στον οδηγό για stablecoins, η φορολογία στον υπολογιστή φόρου). Το κείμενο του link να είναι φυσική φράση της πρότασης, όχι "πατήστε εδώ". Αν τίποτα δεν ταιριάζει, μη βάλεις κανένα. ΚΑΝΕΝΑ άλλο link.
 11. Μνήμη: παρακάτω υπάρχει η λίστα ΠΡΟΣΦΑΤΑ ΑΡΘΡΑ ΜΑΣ (τελευταίες 4 μέρες). Αν το βασικό νέο της πηγής έχει ήδη γραφτεί σε κάποιο από αυτά και η πηγή δεν φέρνει ουσιαστικά νέο στοιχείο, βάλε "already_covered": true. Αν είναι ΣΥΝΕΧΕΙΑ ή νέα εξέλιξη θέματος που ήδη γράψαμε, γράψε για το καινούριο και βάλε ΜΙΑ φορά link προς το προηγούμενο άρθρο μας με μια φυσική φράση (π.χ. "όπως γράψαμε πρόσφατα"). Μην γράφεις στοιχεία από το παλιό άρθρο που δεν υπάρχουν στην πηγή.
 9. Στο τέλος, ενότητα "Η γνώμη του {persona_gen}": 2 έως 4 προτάσεις με έξυπνη, λίγο καυστική ματιά. Σχολιάζει την είδηση και τι σημαίνει για τον αναγνώστη. ΔΕΝ κατηγορεί και ΔΕΝ γενικεύει αρνητικά για εταιρείες, coins ή πρόσωπα πέρα από όσα λέει η πηγή. Χωρίς προβλέψεις τιμής.
+12. Αν η πηγή μεταφέρει πρόβλεψη ή στόχο τιμής, γράψε ποιος το λέει και ότι είναι δική του εκτίμηση. Ποτέ σαν γεγονός, ποτέ σαν θέση του cryptoagora.gr.
 
 Πρώτα κρίνε την είδηση:
 "crypto_relevant": true μόνο αν το κύριο θέμα είναι crypto, blockchain, Web3, stablecoins ή ρυθμίσεις/αγορές που αφορούν άμεσα τα crypto. Αλλιώς false.
 "sensitive": true αν το κύριο θέμα αφορά αυτοκτονία, αυτοτραυματισμό, θάνατο ή βία κατά προσώπων, ή εθισμό στον τζόγο. Αλλιώς false.
+"price_forecast": true αν η πηγή μιλά για το πού μπορεί να φτάσει η τιμή ενός crypto (πρόβλεψη, στόχος τιμής, τεχνική ανάλυση διαγράμματος). Αλλιώς false.
 
 Επίστρεψε ΜΟΝΟ JSON με αυτά τα πεδία:
 {{
   "crypto_relevant": true,
   "sensitive": false,
+  "price_forecast": false,
   "already_covered": false,
   "title": "ελκυστικός τίτλος έως 90 χαρακτήρες",
   "excerpt": "περίληψη 1 έως 2 προτάσεων για meta description, έως 155 χαρακτήρες",
@@ -417,12 +433,26 @@ def affiliate_box():
     return AFFILIATE_BOX.format(url=html.escape(AFFILIATE_URL, quote=True)) if AFFILIATE_URL else ""
 
 
+FORECAST_BOX = (
+    '<div class="ca-forecast-note" style="border-left:4px solid #B8862F;padding:10px 14px;margin:18px 0;">'
+    '<p style="margin:0;"><strong>Προσοχή:</strong> το άρθρο μεταφέρει εκτιμήσεις τρίτων για την πορεία μιας τιμής. '
+    'Δεν είναι πρόβλεψη του cryptoagora.gr ούτε επενδυτική συμβουλή. Τέτοιες εκτιμήσεις συχνά δεν επιβεβαιώνονται και '
+    'τα crypto έχουν υψηλό ρίσκο: μπορείς να χάσεις όλα τα χρήματά σου.</p></div>'
+)
+
+
+def with_forecast_note(body):
+    """The note goes right after the first paragraph, where it is seen before any price."""
+    i = body.find("</p>")
+    return body[:i + 4] + "\n" + FORECAST_BOX + body[i + 4:] if i >= 0 else FORECAST_BOX + "\n" + body
+
+
 def build_content(a):
     opinion = html.escape(a["opinion"])
     src = html.escape(a["source_name"])
     url = html.escape(a["source_url"], quote=True)
     return (
-        a["body_html"]
+        (with_forecast_note(a["body_html"]) if a.get("price_forecast") else a["body_html"])
         + f'\n<h2>Η γνώμη του {PERSONA_GEN}</h2>\n<p>{opinion}</p>\n'
         + f'<p>Πηγή: <a href="{url}" target="_blank" rel="nofollow noopener">{src}</a></p>\n'
         + DISCLOSURE.format(persona=PERSONA_ACC, page=PERSONA_PAGE)
@@ -710,6 +740,8 @@ def telegram_post(a, link, cover_bytes=None):
              "defi": "🧩", "stablecoins": "💵", "altcoins": "🪙", "tech": "⚙️"}.get(a.get("topic"), "📰")
     caption = (f"{emoji} <b>{html.escape(a['title'])}</b>\n\n{html.escape(a.get('excerpt', ''))}\n\n"
                f"👉 <a href=\"{html.escape(link, quote=True)}\">Διάβασε το άρθρο</a>")[:880]
+    if a.get("price_forecast"):
+        caption += "\n\n<i>Εκτίμηση τρίτων, όχι δική μας πρόβλεψη. Δεν αποτελεί επενδυτική συμβουλή.</i>"
     if AFFILIATE_URL:
         caption += f"\n\n🟪 <a href=\"{html.escape(AFFILIATE_URL, quote=True)}\">Άνοιξε λογαριασμό στο Kraken</a> (affiliate link)"
     base = f"https://api.telegram.org/bot{TG_TOKEN}"
@@ -836,6 +868,9 @@ def main():
         art["source_name"] = it["source"]
         art["source_url"] = it["link"]
         art["original_title"] = it["title"]
+        art["price_forecast"] = is_forecast(draft, it["title"])
+        if art["price_forecast"]:
+            log("[forecast] price outlook article, disclaimer added")
 
         if PUBLISH:
             try:
