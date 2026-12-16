@@ -98,12 +98,15 @@ def slide_wide(path, headline, label, date_words, photo):
         d.text((118, 310), label, font=lf, fill=NAVY)
     # headline
     y = 400
-    if "\n" in headline:  # market slide: price lines in white, change lines in green or red
-        for ln in headline.split("\n"):
-            price = not ln[:1] in "+-0"
-            f = font(84 if price else 50)
-            d.text((90, y), ln, font=f, fill=WHITE if price else {"+": "#4CC38A", "-": "#F2726F"}.get(ln[0], GREY))
-            y += 104 if price else 92
+    if "|" in headline:  # market slide: name, price, change in green or red, and a caption at the end
+        *rows, caption = headline.split("\n")
+        for ln in rows:
+            name, price, move = ln.split("|")
+            d.text((90, y), name, font=font(58), fill=WHITE)
+            d.text((840 - font(58).getlength(price), y), price, font=font(58), fill=WHITE)
+            d.text((880, y + 8), move, font=font(46), fill={"+": "#4CC38A", "-": "#F2726F"}.get(move[0], GREY))
+            y += 104
+        d.text((90, y + 8), caption, font=font(30, False), fill=GREY)
     else:
         f, lines = fit_text(headline, 1050, 4, 78, 46)
         for ln in lines:
