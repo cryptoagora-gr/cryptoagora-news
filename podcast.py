@@ -29,7 +29,7 @@ SHOW_TITLE = os.environ.get("PODCAST_TITLE", "Crypto Ειδήσεις με το�
 SHOW_DESC = ("Κάθε πρωί, ο Χάμπος, ο AI δημοσιογράφος του cryptoagora.gr, σου λέει σε λίγα λεπτά τα σημαντικότερα "
              "νέα του crypto στα ελληνικά. Τα επεισόδια δημιουργούνται αυτόματα με τεχνητή νοημοσύνη από "
              "δημοσιευμένες πηγές και δεν αποτελούν επενδυτική συμβουλή.\n\n"
-             "Άρθρα κάθε 3 ώρες: https://cryptoagora.gr\n"
+             "Νέα άρθρα κάθε μέρα: https://cryptoagora.gr\n"
              "Βίντεο: https://www.youtube.com/@cryptobutcher\n"
              "Telegram: https://t.me/AlphaReaperCrypto\n"
              "Instagram, Facebook, TikTok: champos.kai.fotis\n"
@@ -59,6 +59,7 @@ def episode_html(e):
 EMAIL = os.environ.get("PODCAST_EMAIL", "").strip()
 FEED_URL = os.environ.get("FEED_URL", "").strip()
 SITE = "https://cryptoagora.gr"
+SPOTIFY_SHOW = "https://open.spotify.com/show/2ewvFSPZ4pYPJkkzvBeAGZ"
 VIDEO_TEST = os.environ.get("VIDEO_TEST", "").lower() == "true"
 SHORT_ONLY = os.environ.get("SHORT_ONLY", "").lower() == "true"
 # No style/instruction text is ever sent to TTS: the model can read it out loud.
@@ -402,6 +403,40 @@ def remove_all_episodes(st):
     log("[podcast] feed now has 0 episodes")
 
 
+def telegram_episode(st, day):
+    """Announce today's episode in the Telegram channel, once per day. Never fails the run."""
+    eps = [e for e in st["episodes"] if e["date"] == day]
+    if not (eps and ne.TG_TOKEN and ne.TG_CHAT) or any(e.get("telegram") for e in eps):
+        return
+    e = eps[-1]
+    about = e["description"].split(" Τα πλήρη άρθρα στο")[0].strip()[:500]
+    text = (f"🎙️ <b>{escape(e['title'])}</b>\n\n{escape(about)}\n\n"
+            f"⏱️ {e['duration'] // 60}:{e['duration'] % 60:02d} λεπτά με τον Χάμπο\n\n"
+            f"🎧 <a href=\"{SPOTIFY_SHOW}\">Άκουσέ το στο Spotify</a>")
+    if e.get("youtube"):
+        text += f"\n▶️ <a href=\"{e['youtube'][0]}\">Δες το στο YouTube</a>"
+    text += "\n\n<i>Δημιουργήθηκε με AI. Δεν αποτελεί επενδυτική συμβουλή.</i>"
+    try:
+        base = f"https://api.telegram.org/bot{ne.TG_TOKEN}"
+        r = requests.post(f"{base}/sendPhoto", data={"chat_id": ne.TG_CHAT, "photo": st.get("cover_url", ""),
+                                                     "caption": text, "parse_mode": "HTML"}, timeout=30)
+        if r.status_code == 400:  # Telegram could not use the cover: send the text alone
+            r = requests.post(f"{base}/sendMessage", data={"chat_id": ne.TG_CHAT, "text": text,
+                                                           "parse_mode": "HTML"}, timeout=30)
+        if r.status_code == 200 and r.json().get("ok"):
+            e["telegram"] = True
+            save(st)
+            log("[telegram] episode sent")
+        else:
+            log(f"[telegram] episode failed: {r.text[:160].replace(ne.TG_TOKEN, '***')}")
+    except requests.exceptions.ReadTimeout:
+        e["telegram"] = True  # it may have arrived: better no post than a double one
+        save(st)
+        log("[telegram] no answer in time, not sending again")
+    except Exception as ex:
+        log(f"[telegram] episode failed: {type(ex).__name__}")
+
+
 def main():
     st = load()
     if os.environ.get("REMOVE_EPISODES") == "true":
@@ -416,6 +451,7 @@ def main():
     day = athens.strftime("%Y-%m-%d")
     if any(e["date"] == day for e in st["episodes"]) and os.environ.get("FORCE") != "true" and not VIDEO_TEST and not SHORT_ONLY:
         log(f"[podcast] episode for {day} already exists")
+        telegram_episode(st, day)  # sends only if an earlier run could not
         write_feed(st)
         return
     if not st.get("cover_url"):
@@ -492,6 +528,7 @@ def main():
             write_feed(st)  # episode notes now include the day's video
         except Exception as e:
             log(f"[video] failed: {e}")
+    telegram_episode(st, day)
 
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
