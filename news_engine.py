@@ -434,8 +434,8 @@ def affiliate_box():
 
 
 FORECAST_BOX = (
-    '<div class="ca-forecast-note" style="border-left:4px solid #B8862F;padding:10px 14px;margin:18px 0;">'
-    '<p style="margin:0;"><strong>Προσοχή:</strong> το άρθρο μεταφέρει εκτιμήσεις τρίτων για την πορεία μιας τιμής. '
+    '<div class="ca-forecast-note" style="border-left:4px solid #B8862F;background:#13263A;padding:10px 14px;margin:18px 0;">'
+    '<p style="margin:0;color:#E8EEF5;"><strong style="color:#E8EEF5;">Προσοχή:</strong> το άρθρο μεταφέρει εκτιμήσεις τρίτων για την πορεία μιας τιμής. '
     'Δεν είναι πρόβλεψη του cryptoagora.gr ούτε επενδυτική συμβουλή. Τέτοιες εκτιμήσεις συχνά δεν επιβεβαιώνονται και '
     'τα crypto έχουν υψηλό ρίσκο: μπορείς να χάσεις όλα τα χρήματά σου.</p></div>'
 )
