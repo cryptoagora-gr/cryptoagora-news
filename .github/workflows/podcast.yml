@@ -47,7 +47,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          # A broken extra source (Microsoft) must not stop ffmpeg from being installed
+          sudo rm -f /etc/apt/sources.list.d/*microsoft* /etc/apt/sources.list.d/azure-cli*
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          ffmpeg -version | head -1
           pip install feedparser requests beautifulsoup4 pillow
       - name: Make episode
         env:
