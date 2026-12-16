@@ -360,6 +360,7 @@ def publish_all(segments, mp3, title, desc, date_words, arts, preview_upload=Non
         log(f"[video] main {duration(main) / 60:.1f} min, {os.path.getsize(main) / 1e6:.1f} MB in {time.time() - t0:.0f}s")
     shorts = []
     stories = [s for s in segments[1:-1] if s.get("headline") and not s.get("market") and 12 <= s["dur"] <= 175]
+    stories.sort(key=lambda s: s["dur"] > 90)  # short ones first, otherwise in order of importance
     for i, s in enumerate(stories[:1 if only_short else 2], 1):
         t1 = time.time()
         sp = make_short(s, mp3, i)
