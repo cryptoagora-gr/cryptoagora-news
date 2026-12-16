@@ -356,6 +356,17 @@
    "seo": true,
    "focus_keyword": "bitcoin floor",
    "topic": "bitcoin"
+  },
+  {
+   "date": "2026-12-16T17:45+00:00",
+   "source_url": "https://cryptoslate.com/why-a-faster-theoretical-attack-on-bitcoin-keys-still-falls-short/",
+   "original_title": "Why a new shortcut still leaves Bitcoin private keys out of reach",
+   "wp_id": 775,
+   "wp_link": "https://cryptoagora.gr/bitcoin-private-keys-giati-i-nea-mathimatiki-syntomefsi-den-apeilei/",
+   "cover_v": 2,
+   "seo": true,
+   "focus_keyword": "Bitcoin private keys",
+   "topic": "bitcoin"
   }
  ],
  "skipped": [
