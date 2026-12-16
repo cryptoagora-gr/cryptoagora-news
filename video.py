@@ -97,11 +97,18 @@ def slide_wide(path, headline, label, date_words, photo):
         d.rounded_rectangle([90, 300, 90 + lw + 56, 362], radius=31, fill=GOLD)
         d.text((118, 310), label, font=lf, fill=NAVY)
     # headline
-    f, lines = fit_text(headline, 1050, 4, 78, 46)
     y = 400
-    for ln in lines:
-        d.text((90, y), ln, font=f, fill=WHITE)
-        y += int(f.size * 1.22)
+    if "\n" in headline:  # market slide: price lines in white, change lines in green or red
+        for ln in headline.split("\n"):
+            price = not ln[:1] in "+-0"
+            f = font(84 if price else 50)
+            d.text((90, y), ln, font=f, fill=WHITE if price else {"+": "#4CC38A", "-": "#F2726F"}.get(ln[0], GREY))
+            y += 104 if price else 92
+    else:
+        f, lines = fit_text(headline, 1050, 4, 78, 46)
+        for ln in lines:
+            d.text((90, y), ln, font=f, fill=WHITE)
+            y += int(f.size * 1.22)
     d.text((90, 1000), "cryptoagora.gr", font=font(30), fill=GOLD)
     d.text((W - 90 - font(24, False).getlength("Δημιουργήθηκε με AI · Δεν αποτελεί επενδυτική συμβουλή"), 1006),
            "Δημιουργήθηκε με AI · Δεν αποτελεί επενδυτική συμβουλή", font=font(24, False), fill=GREY)
@@ -224,6 +231,8 @@ def make_main(segments, mp3, title, date_words):
             head, label = title, "ΣΗΜΕΡΑ"
         elif i == len(segments) - 1:
             head, label = "Τα πλήρη άρθρα με τις πηγές τους στο cryptoagora.gr", ""
+        elif s.get("market"):
+            head, label = s["headline"], "Η ΑΓΟΡΑ ΤΩΡΑ"
         else:
             n += 1
             head, label = s.get("headline") or title, f"ΘΕΜΑ {n}"
@@ -312,7 +321,7 @@ KRAKEN = "https://proinvite.kraken.com/rrru/cryptobutcher"
 def description(desc, segments, arts):
     lines = [desc, "", "Σε αυτό το επεισόδιο:"]
     for s in segments[1:-1]:
-        if s.get("headline"):
+        if s.get("headline") and not s.get("market"):
             lines.append(f"• {s['headline']}")
     if arts:
         lines += ["", "Τα άρθρα της ημέρας στο cryptoagora.gr:"]
@@ -347,7 +356,7 @@ def publish_all(segments, mp3, title, desc, date_words, arts, preview_upload=Non
         main = make_main(segments, mp3, title, date_words)
         log(f"[video] main {duration(main) / 60:.1f} min, {os.path.getsize(main) / 1e6:.1f} MB in {time.time() - t0:.0f}s")
     shorts = []
-    stories = [s for s in segments[1:-1] if s.get("headline") and 12 <= s["dur"] <= 175]
+    stories = [s for s in segments[1:-1] if s.get("headline") and not s.get("market") and 12 <= s["dur"] <= 175]
     for i, s in enumerate(stories[:1 if only_short else 2], 1):
         t1 = time.time()
         sp = make_short(s, mp3, i)
