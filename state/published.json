@@ -400,11 +400,23 @@
    "seo": true,
    "focus_keyword": "ανάκαμψη τιμής Bitcoin",
    "topic": "bitcoin"
+  },
+  {
+   "date": "2026-12-17T17:47+00:00",
+   "source_url": "https://cointelegraph.com/news/crypto-advocacy-groups-seek-to-depoliticize-industry-after-us-midterms?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+   "original_title": "Crypto lobby resets Washington strategy as Democrats take Congress",
+   "wp_id": 798,
+   "wp_link": "https://cryptoagora.gr/crypto-lompi-stis-ipa-allagi-taktikis-meta-ton-elegcho-tou-kogkresou/",
+   "cover_v": 2,
+   "seo": true,
+   "focus_keyword": "crypto λόμπι στις ΗΠΑ",
+   "topic": "markets"
   }
  ],
  "skipped": [
   "https://cointelegraph.com/news/sports-betting-reportedly-linked-to-increases-in-us-bankruptcy-suicide?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
   "https://cryptoslate.com/businesses-using-multiple-ai-models-may-be-diversifying-less-than-they-think/",
-  "https://cointelegraph.com/news/coalition-of-24-us-states-sue-to-block-cftcs-new-prediction-market-rule?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound"
+  "https://cointelegraph.com/news/coalition-of-24-us-states-sue-to-block-cftcs-new-prediction-market-rule?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+  "https://cointelegraph.com/news/bitcoin-reclaims-45k-tech-stocks-rally-ecb-raises-rates?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound"
  ]
 }
