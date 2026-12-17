@@ -804,15 +804,15 @@ def main():
     fresh = [i for i in items if i["link"] not in done_urls
              and not any(similar(i["title"], t) for t in done_titles)]
     log(f"[feed] {len(fresh)} not yet covered")
-    chosen = pick(fresh, want + 4)
+    chosen = pick(fresh, want + 14)  # many have too little text, and skipping those costs nothing
     if not chosen:
         log("[feed] nothing new to write about")
         return
 
     os.makedirs("output", exist_ok=True)
-    results = []
+    results, drafts = [], 0
     for it in chosen:
-        if len(results) >= want:
+        if len(results) >= want or drafts >= want + 4:  # Gemini is asked for at most want + 4 drafts
             break
         log(f"[story] {it['source']}: {it['title'][:80]}")
         page = page_text(it["link"])
@@ -820,6 +820,7 @@ def main():
         if len(text) < 350:
             log("[story] skipped: source text too short to write from")
             continue
+        drafts += 1
         try:
             draft = gemini(model, PROMPT.format(persona=PERSONA, persona_gen=PERSONA_GEN, source=it["source"], title=it["title"],
                                                 summary=it["summary"], text=text, links=links_block(),
