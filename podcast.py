@@ -19,6 +19,7 @@ from zoneinfo import ZoneInfo
 import requests
 from bs4 import BeautifulSoup
 
+import market
 import news_engine as ne
 from news_engine import log, write_run_report
 
@@ -74,8 +75,13 @@ SCRIPT_PROMPT = """Είσαι ο Χάμπος, ο AI δημοσιογράφος 
 
 Κανόνες:
 1. Χρησιμοποίησε ΜΟΝΟ στοιχεία από τα άρθρα παρακάτω. Μην προσθέτεις τίποτα που δεν γράφουν.
-2. Διάλεξε τα 4 έως 5 σημαντικότερα θέματα, με το πιο σημαντικό πρώτο. Αν δύο άρθρα λένε το ίδιο θέμα, ένωσέ τα.
-3. Μήκος: 550 έως 700 λέξεις συνολικά.
+2. Διάλεξε τα 4 έως 5 σημαντικότερα θέματα, με το πιο σημαντικό πρώτο. Αν δύο ή
+   περισσότερα άρθρα ανήκουν στην ίδια ιστορία ή στο ίδιο ζήτημα (για παράδειγμα όλα για κβαντικούς υπολογιστές),
+   ένωσέ τα σε ΕΝΑ θέμα. Δύο θέματα δεν μιλούν ποτέ για το ίδιο ζήτημα. Αν έτσι μείνουν μόνο 3, το επεισόδιο μπορεί να βγει λίγο μικρότερο.
+3. Μήκος: 680 έως 740 λέξεις συνολικά, μοιρασμένες στα θέματα ανάλογα με τη σημασία τους.
+   Κανένα θέμα πάνω από 190 λέξεις. Το μήκος βγαίνει από την ουσία
+   των άρθρων: τι έγινε, ποιοι εμπλέκονται, τα νούμερα, τι σημαίνει ο δύσκολος όρος με απλά λόγια, τι μένει ανοιχτό.
+   Μη λες το ίδιο πράγμα δύο φορές και μη γεμίζεις με γενικότητες. Αν τα άρθρα δεν φτάνουν, γράψε λιγότερα.
 4. Φυσικός προφορικός λόγος, σαν να μιλάς σε φίλο που ξέρει λίγα από crypto. Μικρές προτάσεις. Ομαλές μεταβάσεις
    ανάμεσα στα θέματα ("Πάμε τώρα στο...", "Και κάτι ακόμα..."), όχι επαναλαμβανόμενες.
 5. ΑΠΑΓΟΡΕΥΟΝΤΑΙ: παύλες (—, –, " - "), σύμβολα ($, €, %, &, #), συντομογραφίες (εκατ., δισ., π.χ., κ.λπ.),
@@ -83,8 +89,13 @@ SCRIPT_PROMPT = """Είσαι ο Χάμπος, ο AI δημοσιογράφος 
 6. Τους διεθνείς όρους (Bitcoin, Ethereum, ETF, stablecoin) γράψ' τους όπως είναι. Το site το γράφεις πάντα
    "cryptoagora τελεία gr".
 7. Για κατηγορίες, hacks ή έρευνες: "σύμφωνα με". Καμία επενδυτική συμβουλή, καμία πρόβλεψη τιμής.
+   Αν ένα άρθρο μεταφέρει πρόβλεψη τιμής, πες ποιος την κάνει και πες καθαρά μέσα στο ίδιο θέμα ότι είναι δική του
+   εκτίμηση, όχι δική μας πρόβλεψη, και ότι τέτοιες εκτιμήσεις συχνά δεν επιβεβαιώνονται.
 8. Ξεκίνα ακριβώς με: "Καλημέρα, είμαι ο Χάμπος και αυτά είναι τα νέα του crypto για σήμερα, {date}."
    Μετά μια πρόταση με το τι θα ακούσουμε. Η εισαγωγή είναι ξεχωριστή παράγραφος.
+   Αμέσως μετά την εισαγωγή μπαίνει αυτόματα ενότητα με τις τιμές Bitcoin, Ethereum, χρυσού και πετρελαίου, που τελειώνει με
+   "Πάμε τώρα στα νέα". Μην τη γράψεις εσύ και μην ξεκινάς το πρώτο θέμα με "Πάμε". Όταν ένα άρθρο αναφέρει τιμή,
+   πες πότε ίσχυε (για παράδειγμα "χθες"), γιατί μπορεί να έχει αλλάξει.
    Κάθε θέμα είναι ΜΙΑ παράγραφος. Το κλείσιμο είναι ξεχωριστή παράγραφος.
 10. Μνήμη: παρακάτω είναι τα ΠΡΟΗΓΟΥΜΕΝΑ ΕΠΕΙΣΟΔΙΑ. Μην παρουσιάζεις σαν καινούριο κάτι που ήδη είπαμε.
    Αν ένα θέμα έχει νέα εξέλιξη, κάνε μια σύντομη αναφορά ("Θυμάσαι που λέγαμε χθες για...") και πήγαινε στο
@@ -161,7 +172,7 @@ def recent_articles(hours=26):
         text = soup.get_text("\n", strip=True)
         text = text.split("Πηγή:")[0]
         out.append({"title": BeautifulSoup(p["title"]["rendered"], "html.parser").get_text(),
-                    "text": text[:3000], "link": p["link"]})
+                    "text": text[:5000], "link": p["link"]})
     return out
 
 
@@ -403,6 +414,10 @@ def remove_all_episodes(st):
     log("[podcast] feed now has 0 episodes")
 
 
+def script_words(s):
+    return sum(len(str(x.get("text", "") if isinstance(x, dict) else x).split()) for x in s.get("paragraphs", []))
+
+
 def telegram_episode(st, day):
     """Announce today's episode in the Telegram channel, once per day. Never fails the run."""
     eps = [e for e in st["episodes"] if e["date"] == day]
@@ -470,11 +485,32 @@ def main():
     model = ne.resolve_model()
     past = history(st, day)
     log("[memory] previous episodes in prompt: " + str(past.count(":\n")))
-    s = ne.gemini(model, SCRIPT_PROMPT.format(date=date_words, articles=block, history=past))
+    prompt = SCRIPT_PROMPT.format(date=date_words, articles=block, history=past)
+    s = ne.gemini(model, prompt)
+    n = script_words(s)
+    if not 600 <= n <= 790:  # about 5 minutes with the market section: ask once more, keep the closest
+        log(f"[podcast] script has {n} words, asking once for the right length")
+        try:
+            s2 = ne.gemini(model, prompt + f"\n\nΗ προηγούμενη προσπάθεια βγήκε {n} λέξεις. Γράψε το ξανά με 680 έως "
+                           "740 λέξεις συνολικά, " + ("με περισσότερα στοιχεία από τα άρθρα και χωρίς επαναλήψεις."
+                                                      if n < 600 else "κρατώντας μόνο τα πιο σημαντικά στοιχεία."))
+            n2 = script_words(s2)
+            log(f"[podcast] second script has {n2} words")
+            if abs(n2 - 700) < abs(n - 700):
+                s = s2
+        except Exception as e:
+            log(f"[podcast] keeping the first script: {type(e).__name__}")
     memory = [ne.clean(str(m)).strip()[:300] for m in (s.get("memory") or []) if str(m).strip()][:8]
     raw = s.get("paragraphs", [])
     items = [(x.get("headline", ""), x.get("text", "")) if isinstance(x, dict) else ("", x) for x in raw]
     items = [(ne.clean(h).strip(), speakable(t)) for h, t in items if t and t.strip()]
+    has_market = False
+    try:
+        items.insert(1, market.section(log))
+        has_market = True
+        log("[market] " + items[1][0].replace("\n", ", ").replace("|", " "))
+    except Exception as e:
+        log(f"[market] prices failed, episode goes out without them: {type(e).__name__}: {str(e)[:80]}")
     paras = [t for _, t in items]
     words = sum(len(p.split()) for p in paras)
     log(f"[podcast] script: {len(paras)} paragraphs, {words} words")
@@ -492,6 +528,8 @@ def main():
     dur, segs = synthesize(paras, "output/ep.wav")
     for seg, (h, t) in zip(segs, items):
         seg["headline"], seg["text"] = h, t
+    if has_market:
+        segs[1]["market"] = True  # own slide label, never a Short
     to_mp3("output/ep.wav", "output/ep.mp3", title)
     data = open("output/ep.mp3", "rb").read()
 

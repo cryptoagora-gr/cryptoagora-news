@@ -97,11 +97,21 @@ def slide_wide(path, headline, label, date_words, photo):
         d.rounded_rectangle([90, 300, 90 + lw + 56, 362], radius=31, fill=GOLD)
         d.text((118, 310), label, font=lf, fill=NAVY)
     # headline
-    f, lines = fit_text(headline, 1050, 4, 78, 46)
     y = 400
-    for ln in lines:
-        d.text((90, y), ln, font=f, fill=WHITE)
-        y += int(f.size * 1.22)
+    if "|" in headline:  # market slide: name, price, change in green or red, and a caption at the end
+        *rows, caption = headline.split("\n")
+        for ln in rows:
+            name, price, move = ln.split("|")
+            d.text((90, y), name, font=font(58), fill=WHITE)
+            d.text((840 - font(58).getlength(price), y), price, font=font(58), fill=WHITE)
+            d.text((880, y + 8), move, font=font(46), fill={"+": "#4CC38A", "-": "#F2726F"}.get(move[0], GREY))
+            y += 104
+        d.text((90, y + 8), caption, font=font(30, False), fill=GREY)
+    else:
+        f, lines = fit_text(headline, 1050, 4, 78, 46)
+        for ln in lines:
+            d.text((90, y), ln, font=f, fill=WHITE)
+            y += int(f.size * 1.22)
     d.text((90, 1000), "cryptoagora.gr", font=font(30), fill=GOLD)
     d.text((W - 90 - font(24, False).getlength("Δημιουργήθηκε με AI · Δεν αποτελεί επενδυτική συμβουλή"), 1006),
            "Δημιουργήθηκε με AI · Δεν αποτελεί επενδυτική συμβουλή", font=font(24, False), fill=GREY)
@@ -224,6 +234,8 @@ def make_main(segments, mp3, title, date_words):
             head, label = title, "ΣΗΜΕΡΑ"
         elif i == len(segments) - 1:
             head, label = "Τα πλήρη άρθρα με τις πηγές τους στο cryptoagora.gr", ""
+        elif s.get("market"):
+            head, label = s["headline"], "Η ΑΓΟΡΑ ΤΩΡΑ"
         else:
             n += 1
             head, label = s.get("headline") or title, f"ΘΕΜΑ {n}"
@@ -312,7 +324,7 @@ KRAKEN = "https://proinvite.kraken.com/rrru/cryptobutcher"
 def description(desc, segments, arts):
     lines = [desc, "", "Σε αυτό το επεισόδιο:"]
     for s in segments[1:-1]:
-        if s.get("headline"):
+        if s.get("headline") and not s.get("market"):
             lines.append(f"• {s['headline']}")
     if arts:
         lines += ["", "Τα άρθρα της ημέρας στο cryptoagora.gr:"]
@@ -347,7 +359,8 @@ def publish_all(segments, mp3, title, desc, date_words, arts, preview_upload=Non
         main = make_main(segments, mp3, title, date_words)
         log(f"[video] main {duration(main) / 60:.1f} min, {os.path.getsize(main) / 1e6:.1f} MB in {time.time() - t0:.0f}s")
     shorts = []
-    stories = [s for s in segments[1:-1] if s.get("headline") and 12 <= s["dur"] <= 175]
+    stories = [s for s in segments[1:-1] if s.get("headline") and not s.get("market") and 12 <= s["dur"] <= 175]
+    stories.sort(key=lambda s: s["dur"] > 90)  # short ones first, otherwise in order of importance
     for i, s in enumerate(stories[:1 if only_short else 2], 1):
         t1 = time.time()
         sp = make_short(s, mp3, i)
