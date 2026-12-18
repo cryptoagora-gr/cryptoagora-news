@@ -41,7 +41,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ vars.TELEGRAM_CHAT_ID }}
           TELEGRAM_TEST: ${{ inputs.telegram_test }}
           ARTICLE_COUNT: "1"
-          MAX_PER_DAY: "5"
+          MAX_PER_DAY: "3"
         run: python news_engine.py
       - name: Alert on failure
         if: failure()
