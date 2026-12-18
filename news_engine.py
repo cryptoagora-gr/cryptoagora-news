@@ -120,8 +120,22 @@ def is_forecast(draft, original_title):
     return draft.get("price_forecast") is True or bool(FORECAST.search(original_title or ""))
 
 
+# Stories that matter to a Greek reader come first: rules, tax, exchanges, safety, the EU.
+PRIORITY = re.compile(
+    r"\bgreece\b|greek|\beu\b|europe|\bmica\b|\besma\b|regulat|\blaw\b|\btax|license|licence|"
+    r"kraken|binance|coinbase|revolut|exchange|stablecoin|\bhack|exploit|scam|fraud|phishing|"
+    r"\becb\b|digital euro|\bsec\b|\betf\b",
+    re.I,
+)
+
+
+def priority(it):
+    return 1 if PRIORITY.search(it["title"] + " " + it.get("summary", "")[:300]) else 0
+
+
 def pick(items, n):
     chosen = []
+    items = sorted(items, key=priority, reverse=True)  # stable: newest first within each group
     for it in items:
         if not it["title"] or not it["link"]:
             continue
@@ -179,7 +193,7 @@ PROMPT = """Είσαι ο {persona}, ο AI δημοσιογράφος του cry
 6. Καμία επενδυτική συμβουλή. Μην λες σε κανέναν να αγοράσει ή να πουλήσει.
 7. Ένα άρθρο, ένα θέμα. Αν η πηγή καλύπτει πολλά άσχετα θέματα, γράψε μόνο για το πιο σημαντικό.
 8. Για κατηγορίες, έρευνες, hacks ή δικαστικές υποθέσεις, γράψε "σύμφωνα με" την πηγή και μην παρουσιάζεις ισχυρισμούς ως αποδεδειγμένα γεγονότα.
-10. Εσωτερικοί σύνδεσμοι: πρόσθεσε στο body_html 1 έως 3 links <a href="..."> ΜΟΝΟ προς σελίδες από τη ΛΙΣΤΑ ΣΕΛΙΔΩΝ ΤΟΥ SITE πιο κάτω, και μόνο όπου ταιριάζουν φυσικά στο κείμενο (π.χ. η λέξη stablecoin οδηγεί στον οδηγό για stablecoins, η φορολογία στον υπολογιστή φόρου). Το κείμενο του link να είναι φυσική φράση της πρότασης, όχι "πατήστε εδώ". Αν τίποτα δεν ταιριάζει, μη βάλεις κανένα. ΚΑΝΕΝΑ άλλο link.
+10. Εσωτερικοί σύνδεσμοι: πρόσθεσε στο body_html 2 έως 3 links <a href="..."> ΜΟΝΟ προς σελίδες από τη ΛΙΣΤΑ ΣΕΛΙΔΩΝ ΤΟΥ SITE πιο κάτω, και μόνο όπου ταιριάζουν φυσικά στο κείμενο (π.χ. η λέξη stablecoin οδηγεί στον οδηγό για stablecoins, η φορολογία στον υπολογιστή φόρου). Το κείμενο του link να είναι φυσική φράση της πρότασης, όχι "πατήστε εδώ". Αν τίποτα δεν ταιριάζει, μη βάλεις κανένα. ΚΑΝΕΝΑ άλλο link.
 11. Μνήμη: παρακάτω υπάρχει η λίστα ΠΡΟΣΦΑΤΑ ΑΡΘΡΑ ΜΑΣ (τελευταίες 4 μέρες). Αν το βασικό νέο της πηγής έχει ήδη γραφτεί σε κάποιο από αυτά και η πηγή δεν φέρνει ουσιαστικά νέο στοιχείο, βάλε "already_covered": true. Αν είναι ΣΥΝΕΧΕΙΑ ή νέα εξέλιξη θέματος που ήδη γράψαμε, γράψε για το καινούριο και βάλε ΜΙΑ φορά link προς το προηγούμενο άρθρο μας με μια φυσική φράση (π.χ. "όπως γράψαμε πρόσφατα"). Μην γράφεις στοιχεία από το παλιό άρθρο που δεν υπάρχουν στην πηγή.
 9. Στο τέλος, ενότητα "Η γνώμη του {persona_gen}": 2 έως 4 προτάσεις με έξυπνη, λίγο καυστική ματιά. Σχολιάζει την είδηση και τι σημαίνει για τον αναγνώστη. ΔΕΝ κατηγορεί και ΔΕΝ γενικεύει αρνητικά για εταιρείες, coins ή πρόσωπα πέρα από όσα λέει η πηγή. Χωρίς προβλέψεις τιμής.
 12. Αν η πηγή μεταφέρει πρόβλεψη ή στόχο τιμής, γράψε ποιος το λέει και ότι είναι δική του εκτίμηση. Ποτέ σαν γεγονός, ποτέ σαν θέση του cryptoagora.gr.
@@ -379,6 +393,40 @@ def sanitize_links(body_html):
         else:
             a.unwrap()
     return str(soup), kept
+
+
+# Evergreen guides each topic should lead to (first ones first). Only pages that exist are used.
+TOPIC_GUIDES = {
+    "bitcoin": ["giati-epese-to-bitcoin", "kraken-ellada", "pos-agorazeis-bitcoin-ellada"],
+    "ethereum": ["ti-einai-to-ethereum-odigos", "kraken-ellada"],
+    "altcoins": ["poio-exchange-na-dialexo-ellada", "kraken-ellada"],
+    "markets": ["giati-epese-to-bitcoin", "kraken-ellada"],
+    "regulation": ["ti-einai-to-mica", "foros-kryptonomismaton-ellada-neos-nomos", "kraken-ellada"],
+    "stablecoins": ["ti-einai-to-mica", "kraken-ellada"],
+    "security": ["apates-crypto-ellada", "pos-dialego-wallet"],
+    "defi": ["foros-kryptonomismaton-ellada-neos-nomos", "pos-dialego-wallet"],
+    "tech": ["crypto-gia-arxarious", "pos-dialego-wallet"],
+}
+
+
+def add_guide_links(body_html, topic, want=2):
+    """Make sure every article leads to at least `want` evergreen guides of the site."""
+    guides = {u.rstrip("/"): t for t, u in site_links()}
+    linked = {a.get("href", "").rstrip("/") for a in BeautifulSoup(body_html, "html.parser").find_all("a")}
+    have = len(linked & set(guides))
+    if have >= want:
+        return body_html, 0
+    extra = []
+    for slug in TOPIC_GUIDES.get(topic, TOPIC_GUIDES["markets"]):
+        url = next((u for u in guides if u.endswith("/" + slug)), None)
+        if url and url not in linked:
+            extra.append(url)
+        if have + len(extra) >= want:
+            break
+    if not extra:
+        return body_html, 0
+    items = "".join(f'<li><a href="{html.escape(u, quote=True)}/">{html.escape(guides[u])}</a></li>' for u in extra)
+    return body_html + f"\n<p><strong>Διάβασε επίσης:</strong></p>\n<ul>{items}</ul>", len(extra)
 
 
 # ---------------- WordPress ----------------
@@ -866,6 +914,10 @@ def main():
             art[k] = clean(art.get(k, ""))
         art["body_html"], n_links = sanitize_links(art["body_html"])
         log(f"[links] {n_links} internal links kept")
+        art["topic"] = classify_topic(art["title"] + " " + art.get("excerpt", ""), draft.get("topic"), art["title"])
+        art["body_html"], n_extra = add_guide_links(art["body_html"], art["topic"])
+        if n_extra:
+            log(f"[links] {n_extra} guide links added under 'Διάβασε επίσης'")
         art["source_name"] = it["source"]
         art["source_url"] = it["link"]
         art["original_title"] = it["title"]
