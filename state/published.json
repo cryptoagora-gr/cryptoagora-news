@@ -433,12 +433,24 @@
    "seo": true,
    "focus_keyword": "άνοδος του Ether",
    "topic": "stablecoins"
+  },
+  {
+   "date": "2026-12-18T10:53+00:00",
+   "source_url": "https://cryptoslate.com/kucoin-faces-eu-transaction-ban-as-customers-race-against-january-7-withdrawal-deadline/",
+   "original_title": "KuCoin faces EU transaction ban as customers race against January 7 withdrawal deadline",
+   "wp_id": 812,
+   "wp_link": "https://cryptoagora.gr/apagorefsi-synallagon-stin-kucoin-apo-tin-ee-kai-prothesmia-analipseon/",
+   "cover_v": 2,
+   "seo": true,
+   "focus_keyword": "απαγόρευση συναλλαγών στην KuCoin",
+   "topic": "markets"
   }
  ],
  "skipped": [
   "https://cointelegraph.com/news/sports-betting-reportedly-linked-to-increases-in-us-bankruptcy-suicide?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
   "https://cryptoslate.com/businesses-using-multiple-ai-models-may-be-diversifying-less-than-they-think/",
   "https://cointelegraph.com/news/coalition-of-24-us-states-sue-to-block-cftcs-new-prediction-market-rule?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-  "https://cointelegraph.com/news/bitcoin-reclaims-45k-tech-stocks-rally-ecb-raises-rates?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound"
+  "https://cointelegraph.com/news/bitcoin-reclaims-45k-tech-stocks-rally-ecb-raises-rates?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+  "https://decrypt.co/385359/lutnick-expects-indictment-very-soon-for-alice-huang-woman-at-center-of-nvidia-scandal"
  ]
 }
