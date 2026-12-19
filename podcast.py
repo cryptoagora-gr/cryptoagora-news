@@ -26,9 +26,10 @@ from news_engine import log, write_run_report
 STATE = "state/podcast.json"
 VOICE = os.environ.get("PODCAST_VOICE", "Orus").strip()
 TTS_MODELS = ["gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"]
-SHOW_TITLE = os.environ.get("PODCAST_TITLE", "Crypto Ειδήσεις με τον Χάμπο").strip()
-SHOW_DESC = ("Κάθε πρωί, ο Χάμπος, ο AI δημοσιογράφος του cryptoagora.gr, σου λέει σε λίγα λεπτά τα σημαντικότερα "
-             "νέα του crypto στα ελληνικά. Τα επεισόδια δημιουργούνται αυτόματα με τεχνητή νοημοσύνη από "
+SHOW_TITLE = os.environ.get("PODCAST_TITLE", "Crypto Ειδήσεις με τον Χάμπο: Bitcoin και κρυπτονομίσματα κάθε πρωί").strip()
+SHOW_DESC = ("Κάθε πρωί, ο Χάμπος, ο AI δημοσιογράφος του cryptoagora.gr, σου λέει σε 5 λεπτά τα σημαντικότερα "
+             "νέα του crypto στα ελληνικά: πρώτα τις τιμές Bitcoin, Ethereum, χρυσού και πετρελαίου, μετά τα "
+             "θέματα της ημέρας. Τα επεισόδια δημιουργούνται αυτόματα με τεχνητή νοημοσύνη από "
              "δημοσιευμένες πηγές και δεν αποτελούν επενδυτική συμβουλή.\n\n"
              "Νέα άρθρα κάθε μέρα: https://cryptoagora.gr\n"
              "Βίντεο: https://www.youtube.com/@cryptobutcher\n"
@@ -101,8 +102,8 @@ SCRIPT_PROMPT = """Είσαι ο Χάμπος, ο AI δημοσιογράφος 
    Αν ένα θέμα έχει νέα εξέλιξη, κάνε μια σύντομη αναφορά ("Θυμάσαι που λέγαμε χθες για...") και πήγαινε στο
    καινούριο. Τέτοιες αναφορές το πολύ 2 στο επεισόδιο. Μην ανοίγεις με το ίδιο κύριο θέμα με το χθεσινό, εκτός αν
    υπάρχει μεγάλη εξέλιξη. Για τα παλιά επεισόδια χρησιμοποίησε μόνο ό,τι γράφει η λίστα.
-9. Κλείσε με: "Τα πλήρη άρθρα με τις πηγές τους θα τα βρεις στο cryptoagora τελεία gr. Θυμήσου ότι τίποτα
-   από όσα άκουσες δεν αποτελεί επενδυτική συμβουλή. Τα λέμε αύριο."
+9. Κλείσε με: "Τα πλήρη άρθρα με τις πηγές τους θα τα βρεις στο cryptoagora τελεία gr. Αν σου αρέσει,
+   κάνε ακολούθησε για να μη χάνεις κανένα επεισόδιο. Θυμήσου ότι τίποτα από όσα άκουσες δεν αποτελεί επενδυτική συμβουλή. Τα λέμε αύριο."
 
 Επίστρεψε ΜΟΝΟ JSON:
 {{
@@ -518,9 +519,8 @@ def main():
         raise RuntimeError("script too short")
 
     title = ne.clean(s.get("title", "")).strip() or f"Τα νέα του crypto, {date_words}"
-    vtitle = title
-    title = f"{athens.day}/{athens.month}: {title}"
-    desc = ne.clean(s.get("description", "")).strip() + " Τα πλήρη άρθρα στο cryptoagora.gr. Δεν αποτελεί επενδυτική συμβουλή."
+    vtitle = title  # the date is shown by every app, the first words of the title are kept for the topic
+    desc = f"{date_words}. " + ne.clean(s.get("description", "")).strip() + " Τα πλήρη άρθρα στο cryptoagora.gr. Δεν αποτελεί επενδυτική συμβουλή."
 
     os.makedirs("output", exist_ok=True)
     with open(f"output/podcast-{day}.txt", "w", encoding="utf-8") as f:
