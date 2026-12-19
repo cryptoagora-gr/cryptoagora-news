@@ -380,8 +380,8 @@ def write_feed(st, path="docs/feed.xml"):
     <itunes:author>{escape(SHOW_AUTHOR)}</itunes:author>{owner}
     <itunes:image href="{escape(st.get('cover_url', ''))}"/>
     <image><url>{escape(st.get('cover_url', ''))}</url><title>{escape(SHOW_TITLE)}</title><link>{SITE}/champos/</link></image>
-    <itunes:category text="News"><itunes:category text="Tech News"/></itunes:category>
     <itunes:category text="Business"><itunes:category text="Investing"/></itunes:category>
+    <itunes:category text="News"><itunes:category text="Tech News"/></itunes:category>
     <itunes:explicit>false</itunes:explicit>
     <itunes:type>episodic</itunes:type>
     <lastBuildDate>{now}</lastBuildDate>{self_link}
