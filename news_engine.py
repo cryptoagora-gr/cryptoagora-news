@@ -495,6 +495,101 @@ def with_forecast_note(body):
     return body[:i + 4] + "\n" + FORECAST_BOX + body[i + 4:] if i >= 0 else FORECAST_BOX + "\n" + body
 
 
+# ---------------- Books (one matching book under every article) ----------------
+# (kindle ASIN, title, one Greek line, regex of words that point to it)
+BOOKS = [
+    ("B0HJ6NBQZV", "Security, Law & the Frontier", "Πώς φυλάς τα crypto σου, πώς δουλεύουν οι νόμοι (MiCA, φόροι) και τι έρχεται.",
+     r"hack|exploit|theft|stolen|κλοπ|κλεμμ|χάκ|scam|fraud|απάτ|phishing|wallet|πορτοφόλ|seed|private key|ιδιωτικ\w* κλειδ|custody|φύλαξ|"
+     r"\bsec\b|mica|νόμο|νομοθ|legislat|regulat|ρυθμισ|ρυθμιστ|κανονισμ|εποπτ|φορολ|φόρο|φπα|\btax|cbdc|\bban\b|απαγόρευ|ξέπλυμ|\baml\b|κυρώσ|δικαστ|congress|κογκρέσ|lobby"),
+    ("B0HH8GCK96", "The Decentralized Economy", "Smart contracts, DeFi, stablecoins και πού σπάνε όλα αυτά.",
+     r"defi|smart contract|έξυπν\w* συμβόλα|lending|δανεισ|aave|uniswap|morpho|staking|yield|απόδοσ|"
+     r"stablecoin|usdt|usdc|tether|tokeniz|rwa|dex\b|liquidity pool"),
+    ("B0HJ1WMXTS", "Markets, Risk & Psychology", "Πώς κινείται η αγορά crypto, πώς διαχειρίζεσαι το ρίσκο και τον φόβο.",
+     r"etf|θεσμικ|institution|εισροή|εκροή|inflow|outflow|fed\b|επιτόκ|πληθωρισ|μακροοικον|"
+     r"φόβ|απαισιοδοξ|αισιοδοξ|sentiment|μεταβλητότ|volatil|ρευστοποιήσ|liquidat|πτώσ|άνοδ|ράλι|rally|bear|bull"),
+    ("B0HMP6WH5X", "Volume and Order Flow", "Πώς διαβάζεις όγκο, βιβλίο εντολών και ρευστότητα στο γράφημα.",
+     r"order book|βιβλίο εντολών|ρευστότητ|liquidity|spread|όγκο|volume|φάλαιν|whale"),
+    ("B0HNGR5673", "Risk Management and Position Sizing", "Stop loss, μέγεθος θέσης και μόχλευση χωρίς να καείς.",
+     r"μόχλευσ|leverage|futures|παράγωγ|derivativ|\blong\b|\bshort\b|trader|θέσεις"),
+    ("B0HGH1B2XT", "The Assets", "Τα σημαντικότερα coins και blockchains, τι κάνει το καθένα.",
+     r"solana|xrp|ripple|cardano|dogecoin|memecoin|altcoin|ethereum|\beth\b|ether\b|bnb|avalanche|polkadot|tron|"
+     r"layer 2|layer-2|token"),
+    ("B0HFJJ89XV", "Foundations", "Πώς δουλεύει πραγματικά ένα blockchain, απλά εξηγημένο.",
+     r"blockchain|εξόρυξ|miner|mining|hashrate|κβαντ|quantum|proof of|consensus|αναβάθμισ|upgrade|fork|κόμβ|node"),
+    ("B0HK9YM551", "Support, Resistance & Chart Patterns", "Στηρίξεις, αντιστάσεις και σχηματισμοί στο γράφημα crypto.",
+     r"στήριξ|αντίστασ|support|resistance|τεχνική ανάλυσ|σχηματισμ|γράφημα"),
+    ("B0HL5DSHLK", "Momentum Indicators and Oscillators", "RSI, MACD και ταλαντωτές, βήμα βήμα.",
+     r"\brsi\b|macd|ταλαντωτ|δείκτ\w* ορμής|momentum"),
+    ("B0HJY9KT33", "Moving Averages & Fibonacci", "Κινητοί μέσοι όροι και Fibonacci στο γράφημα crypto.",
+     r"κινητ\w* μέσ|moving average|fibonacci|\bema\b|\bsma\b"),
+    ("B0HRSRFH6Q", "Trading Psychology and Discipline", "Φόβος, απληστία και η πειθαρχία που χρειάζεται το trading.",
+     r"fomo|απληστ|πανικ|ψυχολογ|psycholog"),
+    ("B0H9VBHHCW", "Read This First", "Τι πρέπει να ξέρεις πριν αγοράσεις οποιοδήποτε crypto.",
+     r"bitcoin|\bbtc\b|crypto|κρυπτο"),
+]
+BOOK_MARK = "ca-book"
+BOOK_BOX = (
+    '<div class="ca-book" style="border:1px solid #B8862F;border-radius:10px;padding:14px 16px;margin:22px 0;">'
+    '<p style="margin:0 0 6px;"><strong>📘 Θες να το καταλάβεις σε βάθος;</strong></p>'
+    '<p style="margin:0 0 10px;">Στο βιβλίο <strong>{title}</strong>: {line} (στα αγγλικά, Kindle και έντυπο)</p>'
+    '<p style="margin:0;"><a href="https://www.amazon.com/dp/{asin}" target="_blank" rel="noopener"><strong>👉 Δες το στο Amazon</strong></a></p>'
+    '</div>'
+)
+
+
+def pick_book(title, text):
+    """The book whose words appear most; words in the title count triple."""
+    tl, bl = (title or "").lower(), (text or "").lower()
+    best, best_score = BOOKS[-1], 0
+    for b in BOOKS:
+        score = 3 * len(re.findall(b[3], tl)) + len(re.findall(b[3], bl))
+        if b is BOOKS[-1]:
+            score = 0  # the beginners' book is only the fallback
+        if score > best_score:
+            best, best_score = b, score
+    return best
+
+
+def book_box(title, body_html):
+    text = BeautifulSoup(body_html or "", "html.parser").get_text(" ")
+    asin, name, line, _ = pick_book(title, text)
+    return BOOK_BOX.format(asin=asin, title=html.escape(name), line=html.escape(line))
+
+
+# ---------------- Today's video of the presenter ----------------
+PODCAST_STATE = "state/podcast.json"
+
+
+def latest_video(max_age_days=3):
+    """YouTube link of the newest morning video, if it is recent."""
+    try:
+        with open(PODCAST_STATE, encoding="utf-8") as f:
+            eps = json.load(f).get("episodes", [])
+    except (FileNotFoundError, json.JSONDecodeError):
+        return None
+    for ep in reversed(eps):
+        yt = ep.get("youtube") or []
+        if not yt:
+            continue
+        try:
+            age = datetime.now(timezone.utc).date() - datetime.strptime(ep["date"], "%Y-%m-%d").date()
+        except (KeyError, ValueError):
+            return None
+        if age.days > max_age_days:
+            return None
+        m = re.search(r"(?:youtu\.be/|v=)([\w-]{11})", yt[0])
+        return f"https://www.youtube.com/watch?v={m.group(1)}" if m else None
+    return None
+
+
+def video_block():
+    url = latest_video()
+    if not url:
+        return ""
+    # a bare URL on its own line becomes a YouTube player (WordPress auto embed)
+    return f'\n<h2>Το πρωινό δελτίο του {PERSONA_GEN}</h2>\n\n{url}\n\n'
+
+
 def build_content(a):
     opinion = html.escape(a["opinion"])
     src = html.escape(a["source_name"])
@@ -502,6 +597,8 @@ def build_content(a):
     return (
         (with_forecast_note(a["body_html"]) if a.get("price_forecast") else a["body_html"])
         + f'\n<h2>Η γνώμη του {PERSONA_GEN}</h2>\n<p>{opinion}</p>\n'
+        + book_box(a["title"], a["body_html"]) + "\n"
+        + video_block()
         + f'<p>Πηγή: <a href="{url}" target="_blank" rel="nofollow noopener">{src}</a></p>\n'
         + DISCLOSURE.format(persona=PERSONA_ACC, page=PERSONA_PAGE)
     )
@@ -758,6 +855,11 @@ def backfill(state):
         if raw and AFFILIATE_MARK in raw:
             # the site already shows its own Kraken box under every post; remove the duplicate
             raw = re.sub(r'<div class="ca-affiliate".*?</div>\s*', "", raw, flags=re.S)
+            upd["content"] = raw
+        if raw and BOOK_MARK not in raw and 'class="ai-disclosure"' in raw:
+            box = book_box(title, raw)
+            src_i = raw.rfind("<p>Πηγή:")
+            raw = (raw[:src_i] + box + "\n" + raw[src_i:]) if src_i >= 0 else raw + "\n" + box
             upd["content"] = raw
         if raw and ("Η γνώμη της Kristi" in raw or 'href="/kristi/"' in raw):
             # presenter renamed from Kristi to the current persona
