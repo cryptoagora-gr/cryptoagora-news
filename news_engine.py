@@ -529,10 +529,10 @@ BOOKS = [
 ]
 BOOK_MARK = "ca-book"
 BOOK_BOX = (
-    '<div class="ca-book" style="border:1px solid #B8862F;border-radius:10px;padding:14px 16px;margin:22px 0;">'
-    '<p style="margin:0 0 6px;"><strong>📘 Θες να το καταλάβεις σε βάθος;</strong></p>'
-    '<p style="margin:0 0 10px;">Στο βιβλίο <strong>{title}</strong>: {line} (στα αγγλικά, Kindle και έντυπο)</p>'
-    '<p style="margin:0;"><a href="https://www.amazon.com/dp/{asin}" target="_blank" rel="noopener"><strong>👉 Δες το στο Amazon</strong></a></p>'
+    '<div class="ca-book ca-book-v2" style="border:1px solid #B8862F;border-radius:10px;padding:14px 16px;margin:22px 0;background:#13263A;">'
+    '<p style="margin:0 0 6px;color:#E8EEF5;"><strong style="color:#E8EEF5;">📘 Θες να το καταλάβεις σε βάθος;</strong></p>'
+    '<p style="margin:0 0 10px;color:#E8EEF5;">Στο βιβλίο <strong style="color:#E8EEF5;">{title}</strong>: {line} (στα αγγλικά, Kindle και έντυπο)</p>'
+    '<p style="margin:0;"><a href="https://www.amazon.com/dp/{asin}" target="_blank" rel="noopener" style="color:#E0A84A;"><strong>👉 Δες το στο Amazon</strong></a></p>'
     '</div>'
 )
 
@@ -855,6 +855,10 @@ def backfill(state):
         if raw and AFFILIATE_MARK in raw:
             # the site already shows its own Kraken box under every post; remove the duplicate
             raw = re.sub(r'<div class="ca-affiliate".*?</div>\s*', "", raw, flags=re.S)
+            upd["content"] = raw
+        if raw and BOOK_MARK in raw and "ca-book-v2" not in raw:
+            # first version of the box had no colors and was unreadable on the dark theme
+            raw = re.sub(r'<div class="ca-book".*?</div>', lambda m: book_box(title, raw), raw, count=1, flags=re.S)
             upd["content"] = raw
         if raw and BOOK_MARK not in raw and 'class="ai-disclosure"' in raw:
             box = book_box(title, raw)
