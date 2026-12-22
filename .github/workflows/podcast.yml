@@ -25,6 +25,10 @@ on:
         description: "Do not post to Facebook/Instagram (YouTube only)"
         type: boolean
         default: false
+      host:
+        description: "Presenter for this run: champos or fotis (empty = by the day)"
+        required: false
+        default: ""
       remove_episodes:
         description: "Remove ALL episodes from the feed and delete their mp3 files"
         type: boolean
@@ -67,6 +71,7 @@ jobs:
           REMOVE_EPISODES: ${{ inputs.remove_episodes }}
           SHORT_ONLY: ${{ inputs.short_only }}
           VIDEO_TEST: ${{ inputs.video_test }}
+          PODCAST_HOST: ${{ inputs.host }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ vars.TELEGRAM_CHAT_ID }}
