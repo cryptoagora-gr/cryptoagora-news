@@ -30,7 +30,9 @@ jobs:
         with:
           python-version: "3.12"
       - run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          sudo rm -f /etc/apt/sources.list.d/*microsoft* /etc/apt/sources.list.d/azure-cli*
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq ffmpeg
           pip install requests
       - run: python voice_samples.py
         env:
