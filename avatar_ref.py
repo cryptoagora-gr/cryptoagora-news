@@ -40,6 +40,19 @@ if SAME:
         "Navy blazer over a black shirt, small gold chain, news anchor look.",
         "Black shirt, slightly turned shoulders, studio presenter pose.",
     ]
+if os.environ.get("REF_MODE", "") == "fotis":
+    SAME = True
+    BASE = ("Using the young man in the reference photos, create a photorealistic head and shoulders portrait of the "
+            "SAME young man, fully dressed. Keep his identity exactly: same face, short dark hair, eyes, nose, ears and "
+            "smile, about 20 years old. No swimming goggles. He is the co-presenter of a Greek crypto news website, "
+            "looking straight at the camera with a friendly confident smile. Soft studio lighting. Background: dark "
+            "navy blue with subtle warm gold bokeh lights. Square 1:1, face centered with headroom, sharp focus, "
+            "natural skin texture, no text, no logos, no watermark.")
+    LOOKS = [
+        "Plain black hoodie.",
+        "Black crew neck t-shirt under an open dark grey overshirt.",
+        "Navy bomber jacket over a white t-shirt.",
+    ]
 LOOKS_F = [
     "Blonde wavy hair to the shoulders, navy blazer over a white top, small gold earrings.",
     "Blonde hair in a soft elegant updo with a few loose curls, navy satin top, delicate earrings.",
