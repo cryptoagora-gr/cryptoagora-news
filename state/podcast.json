@@ -151,6 +151,28 @@
         "https://youtu.be/sJubc_jLnD4"
       ],
       "telegram": true
+    },
+    {
+      "date": "2026-12-22",
+      "title": "Η Coinbase κοιτάζει τα bots και η Microsoft προειδοποιεί για AI κυβερνοεπιθέσεις",
+      "description": "Τρίτη 22 Δεκεμβρίου. Στο σημερινό επεισόδιο εξετάζουμε τη στροφή της Coinbase στα AI bots και την ουσιαστική χρησιμότητα, αλλά και τις σοβαρές προειδοποιήσεις της Microsoft για τις νέες κυβερνοεπιθέσεις. Τα πλήρη άρθρα στο cryptoagora.gr. Δεν αποτελεί επενδυτική συμβουλή.",
+      "audio_url": "https://cryptoagora.gr/wp-content/uploads/2026/12/kristi-podcast-2026-12-22.mp3",
+      "bytes": 2913088,
+      "duration": 364,
+      "guid": "kristi-2026-12-22",
+      "pub_date": "Tue, 22 Dec 2026 04:38:15 +0000",
+      "memory": [
+        "Ο Brian Armstrong δήλωσε ότι η εποχή της κερδοσκοπίας στα crypto τελείωσε και προέβλεψε θεωρητικά άνοδο του Bitcoin στα τετρακόσιες χιλιάδες δολάρια έως το 2030.",
+        "Η Coinbase ενισχύει τα παράγωγα και τις αγορές προβλέψεων, καταγράφοντας διακόσια εκατομμύρια δολάρια σε ετησιοποιημένα έσοδα από προβλέψεις.",
+        "Το εργαλείο Coinbase for Agents επιτρέπει σε αυτόνομους πράκτορες τεχνητής νοημοσύνης να ανοίγουν λογαριασμούς και να εκτελούν συναλλαγές.",
+        "Ο Satya Nadella της Microsoft προειδοποίησε ότι η τεχνητή νοημοσύνη εκδημοκρατίζει τις κυβερνοεπιθέσεις εις βάρος της ψηφιακής άμυνας και των crypto ανταλλακτηρίων."
+      ],
+      "youtube": [
+        "https://youtu.be/5osMZ_PN5-s",
+        "https://youtu.be/nyv6eSOlfO8",
+        "https://youtu.be/YUn6bZEroqE"
+      ],
+      "telegram": true
     }
   ],
   "cover_url": "https://cryptoagora.gr/wp-content/uploads/2026/12/champos-podcast-cover.jpg"
