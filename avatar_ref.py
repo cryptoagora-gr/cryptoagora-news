@@ -43,8 +43,9 @@ if SAME:
 if os.environ.get("REF_MODE", "") == "fotis":
     SAME = True
     BASE = ("Using the young man in the reference photos, create a photorealistic head and shoulders portrait of the "
-            "SAME young man, fully dressed. Keep his identity exactly: same face, short dark hair, eyes, nose, ears and "
-            "smile, about 20 years old. No swimming goggles. He is the co-presenter of a Greek crypto news website, "
+            "SAME young man, fully dressed. Keep his identity exactly: same face, eyes, nose, ears and smile, about 20 years "
+            "old. HAIR: dark brown hair with a long textured fringe that falls forward over the forehead, so the "
+            "bangs reach down to the eyebrows and just touch the top of the eyes, eyes still clearly visible. No swimming goggles. He is the co-presenter of a Greek crypto news website, "
             "looking straight at the camera with a friendly confident smile. Soft studio lighting. Background: dark "
             "navy blue with subtle warm gold bokeh lights. Square 1:1, face centered with headroom, sharp focus, "
             "natural skin texture, no text, no logos, no watermark.")
