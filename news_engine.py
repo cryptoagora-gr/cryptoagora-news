@@ -214,7 +214,7 @@ PROMPT = """Είσαι ο {persona}, ο AI δημοσιογράφος του cry
   "sensitive": false,
   "price_forecast": false,
   "already_covered": false,
-  "title": "ελκυστικός τίτλος έως 90 χαρακτήρες",
+  "title": "σύντομος, ελκυστικός τίτλος έως 60 χαρακτήρες μαζί με τα κενά, με το βασικό νέο στις πρώτες λέξεις",
   "excerpt": "περίληψη 1 έως 2 προτάσεων για meta description, έως 155 χαρακτήρες",
   "body_html": "το σώμα σε απλό HTML με <p>, <h2>, <ul>/<li>, <strong>. Χωρίς <h1>.",
   "opinion": "η γνώμη του {persona_gen} ως απλό κείμενο",
@@ -248,6 +248,7 @@ EDITOR_PROMPT = """Είσαι ο αρχισυντάκτης του cryptoagora.g
 4. Ύφος: φυσικά, ζωντανά ελληνικά. Αντικατέστησε τις φράσεις "η συγκεκριμένη/ο συγκεκριμένος/το συγκεκριμένο", "εν λόγω", "στο επίκεντρο", "αξίζει να σημειωθεί". Καμία παύλα (—, –, " - ").
 5. Μια σύντομη αναφορά με link σε προηγούμενο άρθρο του cryptoagora.gr ("όπως γράψαμε πρόσφατα") επιτρέπεται, αρκεί να μη φέρνει γεγονότα που δεν είναι στην πηγή.
 6. Κράτα την ίδια δομή JSON και το HTML του σώματος, μαζί με τους εσωτερικούς συνδέσμους <a> του cryptoagora.gr. Αφαίρεσε ένα link μόνο αν το κείμενό του δεν ταιριάζει με τη σελίδα στην οποία οδηγεί.
+8. Ο τίτλος πρέπει να είναι έως 60 χαρακτήρες μαζί με τα κενά, ολόκληρη φράση, χωρίς αποσιωπητικά. Αν είναι μεγαλύτερος, ξαναγράψ' τον πιο σύντομα και κράτα μέσα τη focus_keyword.
 7. Η ενότητα "Τι σημαίνει για την Ελλάδα" πρέπει να υπάρχει στο τέλος του σώματος. Έλεγξέ την αυστηρά: σβήσε κάθε αριθμό, συντελεστή φόρου, ημερομηνία, νόμο ή ισχυρισμό για ελληνικές αρχές ή για διαθεσιμότητα υπηρεσιών στην Ελλάδα που δεν υπάρχει στην πηγή. Αν λέει ότι απόφαση άλλης χώρας εκτός ΕΕ ισχύει στην Ελλάδα, διόρθωσέ το. Αν λείπει, γράψε τη σύντομα με τους ίδιους κανόνες.
 
 Αν το άρθρο έχει σοβαρό πρόβλημα που δεν διορθώνεται (π.χ. η πηγή δεν στηρίζει το βασικό νέο, ή το θέμα δεν είναι crypto), βάλε "verdict": "reject".
@@ -266,6 +267,23 @@ EDITOR_PROMPT = """Είσαι ο αρχισυντάκτης του cryptoagora.g
 ΤΙΤΛΟΣ ΠΗΓΗΣ: {title}
 ΚΕΙΜΕΝΟ ΠΗΓΗΣ:
 {text}
+"""
+
+TITLE_MAX = 60  # Google cuts longer titles in the results
+
+SHORT_TITLE_PROMPT = """Ο παρακάτω τίτλος είδησης είναι πολύ μεγάλος ({n} χαρακτήρες). Γράψε 3 πιο σύντομες εκδοχές.
+
+Κανόνες:
+1. Κάθε εκδοχή έως 55 χαρακτήρες μαζί με τα κενά. Μέτρα τους.
+2. Ίδιο νόημα. Κανένα νέο γεγονός, αριθμός ή όνομα.
+3. Αν ο τίτλος λέει ότι κάτι είναι ισχυρισμός, κατηγορία, εκτίμηση ή ενδεχόμενο, αυτό πρέπει να φαίνεται και στη σύντομη εκδοχή.
+4. Ολόκληρη, φυσική ελληνική φράση, χωρίς αποσιωπητικά και χωρίς παύλες.
+5. Αν χωράει, κράτα αυτούσια τη φράση: {keyword}
+
+ΤΙΤΛΟΣ: {title}
+ΠΕΡΙΛΗΨΗ: {excerpt}
+
+Επίστρεψε ΜΟΝΟ JSON: {{"titles": ["...", "...", "..."]}}
 """
 
 THINKING = {"thinkingConfig": {"thinkingLevel": "low"}}
@@ -608,6 +626,29 @@ def build_content(a):
         + f'<p>Πηγή: <a href="{url}" target="_blank" rel="nofollow noopener">{src}</a></p>\n'
         + DISCLOSURE.format(persona=PERSONA_ACC, page=PERSONA_PAGE)
     )
+
+
+def shorten_title(title, excerpt="", keyword="", model=None):
+    """Ask once for a shorter title when it is over TITLE_MAX. On any problem the original title stays."""
+    if len(title) <= TITLE_MAX:
+        return title
+    try:
+        reply = gemini(model or MODEL, SHORT_TITLE_PROMPT.format(n=len(title), keyword=keyword, title=title, excerpt=excerpt))
+        known = set(re.findall(r"\d+", title + " " + excerpt))
+        good = []
+        for t in reply.get("titles") or []:
+            t = clean(str(t)).strip()
+            if 20 <= len(t) <= TITLE_MAX and "…" not in t and "..." not in t and set(re.findall(r"\d+", t)) <= known:
+                good.append(t.rstrip("."))
+        if good:
+            kw = (keyword or "").lower().strip()
+            best = next((t for t in good if kw and kw in t.lower()), good[0])
+            log(f"[title] {len(title)} -> {len(best)}: {best}")
+            return best
+        log(f"[title] no usable short version, keeping {len(title)} characters")
+    except Exception as e:
+        log(f"[title] shortening failed, keeping {len(title)} characters: {type(e).__name__}")
+    return title
 
 
 def wp_publish(a):
@@ -1024,6 +1065,7 @@ def main():
 
         for k in ("title", "excerpt", "body_html", "opinion"):
             art[k] = clean(art.get(k, ""))
+        art["title"] = shorten_title(art["title"], art["excerpt"], str(art.get("focus_keyword") or ""), model)
         art["body_html"], n_links = sanitize_links(art["body_html"])
         log(f"[links] {n_links} internal links kept")
         art["topic"] = classify_topic(art["title"] + " " + art.get("excerpt", ""), draft.get("topic"), art["title"])
