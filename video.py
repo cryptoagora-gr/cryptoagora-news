@@ -22,6 +22,7 @@ WHITE = (255, 255, 255)
 GREY = (170, 185, 205)
 AVATAR = os.environ.get("AVATAR_FILE", "docs/champos-avatar.jpg")
 NAME = os.environ.get("PERSONA_NAME", "Χάμπος")
+NAME_ACC = os.environ.get("PERSONA_ACC", "Χάμπο")
 FONT_DIR = os.path.dirname(ne.FONT_BOLD)
 WORK = "output/video"
 
@@ -331,7 +332,7 @@ def description(desc, segments, arts):
         lines += [f"{a['title']}: {a['link']}" for a in arts[:8]]
     lines += ["", f"🎙️ Το podcast στο Spotify: {SPOTIFY}", f"📲 Telegram: {TELEGRAM}",
               f"🟪 Άνοιξε λογαριασμό στο Kraken (affiliate link): {KRAKEN}", "",
-              "Ο Χάμπος είναι AI δημοσιογράφος. Η φωνή, το πρόσωπο και τα κείμενα δημιουργούνται με τεχνητή "
+              f"Ο {NAME} είναι AI δημοσιογράφος. Η φωνή, το πρόσωπο και τα κείμενα δημιουργούνται με τεχνητή "
               "νοημοσύνη από δημοσιευμένες πηγές. Τίποτα δεν αποτελεί επενδυτική συμβουλή.",
               "", "#crypto #bitcoin #ειδήσεις"]
     return "\n".join(lines)
@@ -368,12 +369,12 @@ def publish_all(segments, mp3, title, desc, date_words, arts, preview_upload=Non
         shorts.append((s, sp))
 
     full_desc = description(desc, segments, arts)
-    tags = ["crypto", "bitcoin", "ειδήσεις crypto", "Χάμπος", "cryptoagora", "κρυπτονομίσματα"]
+    tags = ["crypto", "bitcoin", "ειδήσεις crypto", "Χάμπος", "Φώτης", "cryptoagora", "κρυπτονομίσματα"]
     if yt_ready():
         try:
             url = "https://cryptoagora.gr"
             if main:
-                url = yt_upload(main, f"{title} | Τα νέα του crypto με τον Χάμπο", full_desc, tags, YT_PRIVACY)
+                url = yt_upload(main, f"{title} | Τα νέα του crypto με τον {NAME_ACC}", full_desc, tags, YT_PRIVACY)
                 log(f"[youtube] main uploaded {url}")
                 results.append(("main", main, url))
             for i, (s, sp) in enumerate(shorts, 1):
@@ -390,8 +391,8 @@ def publish_all(segments, mp3, title, desc, date_words, arts, preview_upload=Non
     if SOCIAL_HOOK and social_upload:
         tail = ("\n\nΌλα τα άρθρα με τις πηγές στο cryptoagora.gr\n"
                 "Δημιουργήθηκε με AI. Δεν αποτελεί επενδυτική συμβουλή.\n#crypto #bitcoin #κρυπτονομίσματα #ειδήσεις")
-        jobs = [("main", main, f"{title} | Τα νέα του crypto με τον Χάμπο", f"{title}\n\n{desc}" + tail)] if main else []
-        jobs += [("short", sp, s["headline"], s["headline"] + "\n\nΤα νέα της ημέρας με τον Χάμπο." + tail)
+        jobs = [("main", main, f"{title} | Τα νέα του crypto με τον {NAME_ACC}", f"{title}\n\n{desc}" + tail)] if main else []
+        jobs += [("short", sp, s["headline"], s["headline"] + f"\n\nΤα νέα της ημέρας με τον {NAME_ACC}." + tail)
                  for s, sp in shorts]
         for kind, p, t, cap in jobs:
             try:

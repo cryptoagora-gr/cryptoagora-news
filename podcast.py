@@ -9,6 +9,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import time
 import wave
 from datetime import datetime, timedelta, timezone
@@ -24,10 +25,28 @@ import news_engine as ne
 from news_engine import log, write_run_report
 
 STATE = "state/podcast.json"
-VOICE = os.environ.get("PODCAST_VOICE", "Orus").strip()
+# Two presenters take turns, one day each. PODCAST_HOST=champos|fotis forces one (tests).
+HOSTS = {
+    "champos": {"name": "Χάμπος", "acc": "Χάμπο", "voice": "Orus", "avatar": "docs/champos-avatar.jpg"},
+    "fotis": {"name": "Φώτης", "acc": "Φώτη", "voice": "Puck", "avatar": "docs/fotis-avatar.jpg"},
+}
+FIRST_FOTIS_DAY = datetime(2026, 12, 23).date()
+
+
+def host_for(day):
+    forced = os.environ.get("PODCAST_HOST", "").strip().lower()
+    key = forced if forced in HOSTS else (
+        "fotis" if (datetime.fromisoformat(day).date() - FIRST_FOTIS_DAY).days % 2 == 0 else "champos")
+    if not os.path.exists(HOSTS[key]["avatar"]):  # never a video without a face
+        key = "champos"
+    return key, HOSTS[key]
+
+
+HOST = HOSTS["champos"]
+VOICE = os.environ.get("PODCAST_VOICE", "").strip() or HOST["voice"]
 TTS_MODELS = ["gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"]
-SHOW_TITLE = os.environ.get("PODCAST_TITLE", "Crypto Ειδήσεις με τον Χάμπο: Bitcoin και κρυπτονομίσματα κάθε πρωί").strip()
-SHOW_DESC = ("Κάθε πρωί, ο Χάμπος, ο AI δημοσιογράφος του cryptoagora.gr, σου λέει σε 5 λεπτά τα σημαντικότερα "
+SHOW_TITLE = os.environ.get("PODCAST_TITLE", "Crypto Ειδήσεις με τον Χάμπο και τον Φώτη: Bitcoin και κρυπτονομίσματα κάθε πρωί").strip()
+SHOW_DESC = ("Κάθε πρωί, ο Χάμπος ή ο Φώτης, οι AI δημοσιογράφοι του cryptoagora.gr, σου λένε σε 5 λεπτά τα σημαντικότερα "
              "νέα του crypto στα ελληνικά: πρώτα τις τιμές Bitcoin, Ethereum, χρυσού και πετρελαίου, μετά τα "
              "θέματα της ημέρας. Τα επεισόδια δημιουργούνται αυτόματα με τεχνητή νοημοσύνη από "
              "δημοσιευμένες πηγές και δεν αποτελούν επενδυτική συμβουλή.\n\n"
@@ -71,7 +90,7 @@ DAYS = ["Δευτέρα", "Τρίτη", "Τετάρτη", "Πέμπτη", "Πα�
 MONTHS = ["Ιανουαρίου", "Φεβρουαρίου", "Μαρτίου", "Απριλίου", "Μαΐου", "Ιουνίου", "Ιουλίου",
           "Αυγούστου", "Σεπτεμβρίου", "Οκτωβρίου", "Νοεμβρίου", "Δεκεμβρίου"]
 
-SCRIPT_PROMPT = """Είσαι ο Χάμπος, ο AI δημοσιογράφος του cryptoagora.gr. Γράψε το σενάριο για το σημερινό
+SCRIPT_PROMPT = """Είσαι ο {host}, ο AI δημοσιογράφος του cryptoagora.gr. Γράψε το σενάριο για το σημερινό
 επεισόδιο του καθημερινού σου podcast με τα νέα του crypto. Θα το διαβάσει φωνή AI, άρα γράφεις για ΑΚΟΥΣΜΑ.
 
 Κανόνες:
@@ -92,7 +111,7 @@ SCRIPT_PROMPT = """Είσαι ο Χάμπος, ο AI δημοσιογράφος 
 7. Για κατηγορίες, hacks ή έρευνες: "σύμφωνα με". Καμία επενδυτική συμβουλή, καμία πρόβλεψη τιμής.
    Αν ένα άρθρο μεταφέρει πρόβλεψη τιμής, πες ποιος την κάνει και πες καθαρά μέσα στο ίδιο θέμα ότι είναι δική του
    εκτίμηση, όχι δική μας πρόβλεψη, και ότι τέτοιες εκτιμήσεις συχνά δεν επιβεβαιώνονται.
-8. Ξεκίνα ακριβώς με: "Καλημέρα, είμαι ο Χάμπος και αυτά είναι τα νέα του crypto για σήμερα, {date}."
+8. Ξεκίνα ακριβώς με: "Καλημέρα, είμαι ο {host} και αυτά είναι τα νέα του crypto για σήμερα, {date}."
    Μετά μια πρόταση με το τι θα ακούσουμε. Η εισαγωγή είναι ξεχωριστή παράγραφος.
    Αμέσως μετά την εισαγωγή μπαίνει αυτόματα ενότητα με τις τιμές Bitcoin, Ethereum, χρυσού και πετρελαίου, που τελειώνει με
    "Πάμε τώρα στα νέα". Μην τη γράψεις εσύ και μην ξεκινάς το πρώτο θέμα με "Πάμε". Όταν ένα άρθρο αναφέρει τιμή,
@@ -127,7 +146,7 @@ SCRIPT_PROMPT = """Είσαι ο Χάμπος, ο AI δημοσιογράφος 
 
 
 def history(st, today, days=7):
-    """What Χάμπος said in recent episodes, so he does not repeat himself."""
+    """What the show said in recent episodes, so it does not repeat itself."""
     lines = []
     for e in st["episodes"][-days:]:
         if e.get("date") == today or not e.get("memory"):
@@ -161,10 +180,18 @@ def save(st):
 # ---------------- articles ----------------
 def recent_articles(hours=26):
     after = (datetime.now(timezone.utc) - timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%S")
-    r = requests.get(f"{ne.WP_URL}/wp-json/wp/v2/posts",
-                     params={"categories": ne.WP_CATEGORY, "after": after, "per_page": 15,
-                             "_fields": "title,excerpt,content,link,date"}, headers=ne.UA, timeout=30)
-    r.raise_for_status()
+    params = {"categories": ne.WP_CATEGORY, "after": after, "per_page": 15, "_fields": "title,excerpt,content,link,date"}
+    auth = (ne.WP_USER, ne.WP_APP_PASSWORD) if ne.WP_USER and ne.WP_APP_PASSWORD else None
+    for wait in (20, 60, 120, 0):  # the host sometimes drops a request: try again before giving up
+        try:
+            r = requests.get(f"{ne.WP_URL}/wp-json/wp/v2/posts", params=params, headers=ne.UA, auth=auth, timeout=30)
+            r.raise_for_status()
+            break
+        except requests.RequestException as e:
+            if not wait:
+                raise
+            log(f"[podcast] site did not answer ({type(e).__name__}), trying again in {wait}s")
+            time.sleep(wait)
     out = []
     for p in r.json():
         soup = BeautifulSoup(p["content"]["rendered"], "html.parser")
@@ -307,7 +334,7 @@ def synthesize(paragraphs, wav_path, gap=0.6):
 def to_mp3(wav_path, mp3_path, title):
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav_path, "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
                     "-ac", "1", "-ar", "44100", "-b:a", "64k", "-metadata", f"title={title}",
-                    "-metadata", f"artist=Χάμπος AI", "-metadata", f"album={SHOW_TITLE}", mp3_path], check=True)
+                    "-metadata", f"artist={HOST['name']} AI", "-metadata", f"album={SHOW_TITLE}", mp3_path], check=True)
 
 
 # ---------------- WordPress ----------------
@@ -427,7 +454,7 @@ def telegram_episode(st, day):
     e = eps[-1]
     about = e["description"].split(" Τα πλήρη άρθρα στο")[0].strip()[:500]
     text = (f"🎙️ <b>{escape(e['title'])}</b>\n\n{escape(about)}\n\n"
-            f"⏱️ {e['duration'] // 60}:{e['duration'] % 60:02d} λεπτά με τον Χάμπο\n\n"
+            f"⏱️ {e['duration'] // 60}:{e['duration'] % 60:02d} λεπτά με τον {HOSTS.get(e.get('host', 'champos'), HOST)['acc']}\n\n"
             f"🎧 <a href=\"{SPOTIFY_SHOW}\">Άκουσέ το στο Spotify</a>")
     if e.get("youtube"):
         text += f"\n▶️ <a href=\"{e['youtube'][0]}\">Δες το στο YouTube</a>"
@@ -465,6 +492,15 @@ def main():
         log(f"[podcast] cover set to {cover}")
     athens = datetime.now(ZoneInfo("Europe/Athens"))
     day = athens.strftime("%Y-%m-%d")
+    global HOST, VOICE
+    host_key, HOST = host_for(day)
+    VOICE = os.environ.get("PODCAST_VOICE", "").strip() or HOST["voice"]
+    os.environ["AVATAR_FILE"], os.environ["PERSONA_NAME"], os.environ["PERSONA_ACC"] = \
+        HOST["avatar"], HOST["name"], HOST["acc"]
+    vid = sys.modules.get("video")
+    if vid:  # already imported: give it today's presenter too
+        vid.AVATAR, vid.NAME, vid.NAME_ACC = HOST["avatar"], HOST["name"], HOST["acc"]
+    log(f"[podcast] presenter: {HOST['name']}, voice {VOICE}")
     if any(e["date"] == day for e in st["episodes"]) and os.environ.get("FORCE") != "true" and not VIDEO_TEST and not SHORT_ONLY:
         log(f"[podcast] episode for {day} already exists")
         telegram_episode(st, day)  # sends only if an earlier run could not
@@ -486,7 +522,7 @@ def main():
     model = ne.resolve_model()
     past = history(st, day)
     log("[memory] previous episodes in prompt: " + str(past.count(":\n")))
-    prompt = SCRIPT_PROMPT.format(date=date_words, articles=block, history=past)
+    prompt = SCRIPT_PROMPT.format(host=HOST["name"], date=date_words, articles=block, history=past)
     s = ne.gemini(model, prompt)
     n = script_words(s)
     if not 600 <= n <= 790:  # about 5 minutes with the market section: ask once more, keep the closest
@@ -551,7 +587,7 @@ def main():
     log(f"[podcast] uploaded {url} ({len(data) / 1e6:.1f} MB, {dur / 60:.1f} min)")
 
     ep = {"date": day, "title": title, "description": desc, "audio_url": url,
-          "bytes": len(data), "duration": round(dur), "guid": f"kristi-{day}",
+          "bytes": len(data), "duration": round(dur), "guid": f"kristi-{day}", "host": host_key,
           "pub_date": format_datetime(datetime.now(timezone.utc)), "memory": memory}
     st["episodes"].append(ep)
     save(st)
