@@ -10,6 +10,7 @@ import json
 import os
 import re
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -114,9 +115,24 @@ def watchdog():
     except FileNotFoundError:
         problems.append("Δεν βρέθηκε το αρχείο του podcast.")
     cat = os.environ.get("WP_CATEGORY", "13")
-    r = requests.get(f"{WP_URL}/wp-json/wp/v2/posts", headers=UA, timeout=60,
-                     params={"categories": cat, "per_page": 1, "_fields": "date_gmt,title"})
-    if r.status_code == 200 and r.json():
+    r = None
+    for wait in (30, 90, 180, 0):  # the host sometimes drops a request: alert only if it keeps doing so
+        try:
+            r = requests.get(f"{WP_URL}/wp-json/wp/v2/posts", headers=UA, timeout=60,
+                             auth=WP_AUTH if all(WP_AUTH) else None,
+                             params={"categories": cat, "per_page": 1, "_fields": "date_gmt,title"})
+            if r.status_code < 500:
+                break
+        except requests.RequestException as e:
+            r = None
+            if not wait:
+                problems.append(f"Το site δεν απάντησε σε 4 προσπάθειες μέσα σε 5 λεπτά ({type(e).__name__}).")
+        if wait:
+            log(f"[watchdog] site did not answer, trying again in {wait}s")
+            time.sleep(wait)
+    if r is None:
+        pass
+    elif r.status_code == 200 and r.json():
         last = datetime.fromisoformat(r.json()[0]["date_gmt"]).replace(tzinfo=timezone.utc)
         hours = (datetime.now(timezone.utc) - last).total_seconds() / 3600
         log(f"[watchdog] last article {hours:.1f} hours ago")

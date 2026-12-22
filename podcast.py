@@ -180,10 +180,18 @@ def save(st):
 # ---------------- articles ----------------
 def recent_articles(hours=26):
     after = (datetime.now(timezone.utc) - timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%S")
-    r = requests.get(f"{ne.WP_URL}/wp-json/wp/v2/posts",
-                     params={"categories": ne.WP_CATEGORY, "after": after, "per_page": 15,
-                             "_fields": "title,excerpt,content,link,date"}, headers=ne.UA, timeout=30)
-    r.raise_for_status()
+    params = {"categories": ne.WP_CATEGORY, "after": after, "per_page": 15, "_fields": "title,excerpt,content,link,date"}
+    auth = (ne.WP_USER, ne.WP_APP_PASSWORD) if ne.WP_USER and ne.WP_APP_PASSWORD else None
+    for wait in (20, 60, 120, 0):  # the host sometimes drops a request: try again before giving up
+        try:
+            r = requests.get(f"{ne.WP_URL}/wp-json/wp/v2/posts", params=params, headers=ne.UA, auth=auth, timeout=30)
+            r.raise_for_status()
+            break
+        except requests.RequestException as e:
+            if not wait:
+                raise
+            log(f"[podcast] site did not answer ({type(e).__name__}), trying again in {wait}s")
+            time.sleep(wait)
     out = []
     for p in r.json():
         soup = BeautifulSoup(p["content"]["rendered"], "html.parser")
