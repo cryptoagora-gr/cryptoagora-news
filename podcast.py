@@ -377,6 +377,15 @@ def make_show_cover(path="docs/cover.jpg"):
 
 
 # ---------------- RSS ----------------
+def cover_for(st, host=None):
+    """Both faces for the show, the presenter's own face for each episode. Covers live next to the feed."""
+    champos = st.get("cover_url", "")
+    name = {None: "podcast-cover.jpg", "fotis": "podcast-cover-fotis.jpg"}.get(host)
+    if name and FEED_URL.startswith("http") and os.path.exists(f"docs/{name}"):
+        return FEED_URL.rsplit("/", 1)[0] + "/" + name
+    return champos
+
+
 def write_feed(st, path="docs/feed.xml"):
     now = format_datetime(datetime.now(timezone.utc))
     items = []
@@ -390,6 +399,7 @@ def write_feed(st, path="docs/feed.xml"):
       <guid isPermaLink="false">{escape(e['guid'])}</guid>
       <pubDate>{e['pub_date']}</pubDate>
       <itunes:duration>{int(e['duration'])}</itunes:duration>
+      <itunes:image href="{escape(cover_for(st, e.get('host') or 'champos'))}"/>
       <itunes:episodeType>full</itunes:episodeType>
       <itunes:explicit>false</itunes:explicit>
       <link>{SITE}/category/eidiseis/</link>
@@ -406,8 +416,8 @@ def write_feed(st, path="docs/feed.xml"):
     <description>{escape(SHOW_DESC)}</description>
     <itunes:summary>{escape(SHOW_DESC)}</itunes:summary>
     <itunes:author>{escape(SHOW_AUTHOR)}</itunes:author>{owner}
-    <itunes:image href="{escape(st.get('cover_url', ''))}"/>
-    <image><url>{escape(st.get('cover_url', ''))}</url><title>{escape(SHOW_TITLE)}</title><link>{SITE}/champos/</link></image>
+    <itunes:image href="{escape(cover_for(st))}"/>
+    <image><url>{escape(cover_for(st))}</url><title>{escape(SHOW_TITLE)}</title><link>{SITE}/champos/</link></image>
     <itunes:category text="Business"><itunes:category text="Investing"/></itunes:category>
     <itunes:category text="News"><itunes:category text="Tech News"/></itunes:category>
     <itunes:explicit>false</itunes:explicit>
