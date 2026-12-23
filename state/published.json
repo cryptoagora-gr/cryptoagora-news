@@ -598,6 +598,17 @@
    "seo": true,
    "focus_keyword": "απάτη crypto Ponzi",
    "topic": "security"
+  },
+  {
+   "date": "2026-12-23T05:00+00:00",
+   "source_url": "https://cryptoslate.com/ecuador-moves-to-open-its-multibillion-dollar-remittance-market-to-stablecoins/",
+   "original_title": "Ecuador moves to open its multibillion-dollar remittance market to stablecoins",
+   "wp_id": 953,
+   "wp_link": "https://cryptoagora.gr/emvasmata-me-stablecoins-ston-isimerino/",
+   "cover_v": 2,
+   "seo": true,
+   "focus_keyword": "εμβάσματα με stablecoins",
+   "topic": "stablecoins"
   }
  ],
  "skipped": [
@@ -605,6 +616,7 @@
   "https://cryptoslate.com/businesses-using-multiple-ai-models-may-be-diversifying-less-than-they-think/",
   "https://cointelegraph.com/news/coalition-of-24-us-states-sue-to-block-cftcs-new-prediction-market-rule?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
   "https://cointelegraph.com/news/bitcoin-reclaims-45k-tech-stocks-rally-ecb-raises-rates?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-  "https://decrypt.co/385359/lutnick-expects-indictment-very-soon-for-alice-huang-woman-at-center-of-nvidia-scandal"
+  "https://decrypt.co/385359/lutnick-expects-indictment-very-soon-for-alice-huang-woman-at-center-of-nvidia-scandal",
+  "https://cointelegraph.com/news/governments-take-services-offline-as-ai-hackers-threaten-christmas?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound"
  ]
 }
