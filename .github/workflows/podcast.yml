@@ -55,13 +55,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: |
-          # A broken extra source (Microsoft) must not stop ffmpeg from being installed
-          sudo rm -f /etc/apt/sources.list.d/*microsoft* /etc/apt/sources.list.d/azure-cli*
-          sudo apt-get update -qq || true
-          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
-          ffmpeg -version | head -1
-          pip install feedparser requests beautifulsoup4 pillow
+      - run: pip install feedparser requests beautifulsoup4 pillow
       - name: Check that the site answers
         id: site
         env:
@@ -82,6 +76,20 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           ALERT_CHAT_ID: ${{ vars.ALERT_CHAT_ID }}
         run: python maintenance.py fail "Πρωινό podcast, το site δεν απαντάει"
+      - name: Install ffmpeg and fonts
+        if: steps.site.outputs.ok == 'true'
+        run: |
+          # A broken extra source (Microsoft) must not stop ffmpeg from being installed
+          sudo rm -f /etc/apt/sources.list.d/*microsoft* /etc/apt/sources.list.d/azure-cli*
+          T="-o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Acquire::Retries=2 -o DPkg::Lock::Timeout=60"
+          for try in 1 2 3; do  # the package servers sometimes hang, so every try has a time limit
+            sudo timeout -k 10 120 apt-get $T update -qq || true
+            sudo timeout -k 10 240 apt-get $T install -y -qq ffmpeg fonts-dejavu-core && break
+            [ "$try" = 3 ] && exit 1
+            sudo dpkg --configure -a || true
+            sleep 20
+          done
+          ffmpeg -version | head -1
       - name: Make episode
         if: steps.site.outputs.ok == 'true'
         env:

@@ -31,7 +31,14 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: sudo apt-get install -y -qq fonts-dejavu-core
+      - run: |
+          T="-o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Acquire::Retries=2 -o DPkg::Lock::Timeout=60"
+          for try in 1 2 3; do  # the package servers sometimes hang, so every try has a time limit
+            sudo timeout -k 10 240 apt-get $T install -y -qq fonts-dejavu-core && break
+            [ "$try" = 3 ] && exit 1
+            sudo dpkg --configure -a || true
+            sleep 20
+          done
       - run: pip install feedparser requests beautifulsoup4 pillow
       - name: Check that the site answers
         id: site
