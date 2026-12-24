@@ -195,6 +195,29 @@
         "https://youtu.be/2dlk17jjTgg"
       ],
       "telegram": true
+    },
+    {
+      "date": "2026-12-24",
+      "title": "Εμβάσματα με stablecoins στον Ισημερινό και αλλαγές στο Binance",
+      "description": "Πέμπτη 24 Δεκεμβρίου. Η Εθνοσυνέλευση του Ισημερινού ανοίγει τον δρόμο για διασυνοριακές πληρωμές με stablecoins. Παράλληλα, το Binance τερματίζει το margin trading για το Initia προκαλώντας έντονες αναταράξεις. Τα πλήρη άρθρα στο cryptoagora.gr. Δεν αποτελεί επενδυτική συμβουλή.",
+      "audio_url": "https://cryptoagora.gr/wp-content/uploads/2026/12/kristi-podcast-2026-12-24.mp3",
+      "bytes": 2622394,
+      "duration": 328,
+      "guid": "kristi-2026-12-24",
+      "host": "champos",
+      "pub_date": "Thu, 24 Dec 2026 04:41:07 +0000",
+      "memory": [
+        "Η Εθνοσυνέλευση του Ισημερινού ψήφισε νομοσχέδιο που επιτρέπει εμβάσματα με stablecoins και εκκαθάριση σε δολάρια.",
+        "Το νομοσχέδιο του Ισημερινού απαιτεί ελεγμένα αποθεματικά, ρυθμισμένους εκδότες και διετή προθεσμία για υποδομές πληρωμών.",
+        "Το Binance τερματίζει το margin trading για το token Initia οδηγώντας σε πτώση στα είκοσι ένα σεντς και μερική ανάκαμψη.",
+        "Οι αλλαγές και διαγραφές περιουσιακών στοιχείων από το Binance προκαλούν έντονη μεταβλητότητα όπως συνέβη πρόσφατα με τα Moonriver και Peanut the Squirrel."
+      ],
+      "youtube": [
+        "https://youtu.be/wDbDvx-TdZs",
+        "https://youtu.be/TZ0CUb6uih0",
+        "https://youtu.be/iE7OHviO6Xk"
+      ],
+      "telegram": true
     }
   ],
   "cover_url": "https://cryptoagora.gr/wp-content/uploads/2026/12/champos-podcast-cover.jpg"
