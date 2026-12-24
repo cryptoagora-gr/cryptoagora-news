@@ -9,6 +9,10 @@ on:
         description: "Only send the latest article to Telegram (test)"
         type: boolean
         default: false
+      attempt:
+        description: "Filled in automatically when the site blocks a run"
+        required: false
+        default: "1"
 
 permissions:
   contents: write
@@ -29,7 +33,17 @@ jobs:
           python-version: "3.12"
       - run: sudo apt-get install -y -qq fonts-dejavu-core
       - run: pip install feedparser requests beautifulsoup4 pillow
+      - name: Check that the site answers
+        id: site
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WP_USER: ${{ secrets.WP_USER }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+          ATTEMPT: ${{ inputs.attempt }}
+          TELEGRAM_TEST: ${{ inputs.telegram_test }}
+        run: python site_check.py publish
       - name: Write and publish
+        if: steps.site.outputs.ok == 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           WP_URL: https://cryptoagora.gr
@@ -60,7 +74,7 @@ jobs:
             git push
           fi
       - name: Start the podcast if today's episode is missing
-        if: always() && !inputs.telegram_test
+        if: always() && !inputs.telegram_test && steps.site.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

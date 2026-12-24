@@ -29,6 +29,10 @@ on:
         description: "Presenter for this run: champos or fotis (empty = by the day)"
         required: false
         default: ""
+      attempt:
+        description: "Filled in automatically when the site blocks a run"
+        required: false
+        default: "1"
       remove_episodes:
         description: "Remove ALL episodes from the feed and delete their mp3 files"
         type: boolean
@@ -36,6 +40,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: publish-news
@@ -57,7 +62,28 @@ jobs:
           sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
           ffmpeg -version | head -1
           pip install feedparser requests beautifulsoup4 pillow
+      - name: Check that the site answers
+        id: site
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WP_USER: ${{ secrets.WP_USER }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+          ATTEMPT: ${{ inputs.attempt }}
+          FORCE: ${{ inputs.force }}
+          VIDEO_TEST: ${{ inputs.video_test }}
+          SHORT_ONLY: ${{ inputs.short_only }}
+          SKIP_SOCIAL: ${{ inputs.skip_social }}
+          HOST: ${{ inputs.host }}
+          REMOVE_EPISODES: ${{ inputs.remove_episodes }}
+        run: python site_check.py podcast
+      - name: Alert when the site blocks every try
+        if: failure() && steps.site.outcome == 'failure'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          ALERT_CHAT_ID: ${{ vars.ALERT_CHAT_ID }}
+        run: python maintenance.py fail "Πρωινό podcast, το site δεν απαντάει"
       - name: Make episode
+        if: steps.site.outputs.ok == 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           WP_URL: https://cryptoagora.gr
@@ -92,7 +118,7 @@ jobs:
           retention-days: 3
           if-no-files-found: ignore
       - name: Save episode list and feed
-        if: always()
+        if: always() && steps.site.outputs.ok == 'true'
         run: |
           git config user.name "kristi-bot"
           git config user.email "kristi-bot@users.noreply.github.com"
