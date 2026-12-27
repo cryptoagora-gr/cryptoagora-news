@@ -1,0 +1,38 @@
+name: WalletBell voice (one-off)
+
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Only these parts, e.g. el3,en0 (empty = all)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - run: python walletbell_voice.py
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ONLY: ${{ inputs.only }}
+      - name: Save on a separate branch
+        run: |
+          git config user.name "walletbell-voice"
+          git config user.email "walletbell-voice@users.noreply.github.com"
+          cp -r voice /tmp/voice
+          git checkout --orphan walletbell-voice
+          git rm -rfq . || true
+          cp -r /tmp/voice .
+          git add voice
+          git commit -qm "WalletBell voice"
+          git push -f origin walletbell-voice
