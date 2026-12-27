@@ -262,6 +262,28 @@
         "https://youtu.be/PhO0fH7JflU"
       ],
       "telegram": true
+    },
+    {
+      "date": "2026-12-27",
+      "title": "Αυτόματη φορολογία στη Φινλανδία και νέα stablecoins σε Ιαπωνία",
+      "description": "Κυριακή 27 Δεκεμβρίου. Στο σημερινό επεισόδιο εξετάζουμε το νέο φορολογικό σύστημα της Φινλανδίας για τα κρυπτονομίσματα, την πρεμιέρα του πρώτου καταπιστευματικού stablecoin σε γεν στην Ιαπωνία και την εκτίναξη των παραγώγων του XRP παράλληλα με τις κινήσεις θεσμικής θωράκισης της Ripple. Τα πλήρη άρθρα στο cryptoagora.gr. Δεν αποτελεί επενδυτική συμβουλή.",
+      "audio_url": "https://cryptoagora.gr/wp-content/uploads/2026/12/kristi-podcast-2026-12-27.mp3",
+      "bytes": 2549466,
+      "duration": 319,
+      "guid": "kristi-2026-12-27",
+      "host": "fotis",
+      "pub_date": "Sun, 27 Dec 2026 04:37:30 +0000",
+      "memory": [
+        "Η φορολογική αρχή της Φινλανδίας σχεδιάζει αυτόματη ένταξη κερδών crypto στις φορολογικές δηλώσεις του 2027 με τεκμαρτό κόστος κτήσης όταν λείπουν στοιχεία.",
+        "Το stablecoin JPYSC σε ιαπωνικό γεν ξεκινά στις έξι Ιανουαρίου στο Ethereum από τον όμιλο SBI χωρίς όριο συναλλαγών.",
+        "Το open interest του XRP αυξήθηκε κατά ογδόντα κόμμα τέσσερα εκατομμύρια δολάρια ενώ η Ripple προετοιμάζει αναβαθμίσεις ενάντια σε κβαντικές απειλές."
+      ],
+      "youtube": [
+        "https://youtu.be/z89YNq6UvU4",
+        "https://youtu.be/SqW0GViwNwU",
+        "https://youtu.be/FIZ1qmfEnTk"
+      ],
+      "telegram": true
     }
   ],
   "cover_url": "https://cryptoagora.gr/wp-content/uploads/2026/12/champos-podcast-cover.jpg"
