@@ -741,6 +741,17 @@
    "seo": true,
    "focus_keyword": "USAT Tether",
    "topic": "stablecoins"
+  },
+  {
+   "date": "2026-12-27T10:45+00:00",
+   "source_url": "https://www.theblock.co/news/business/2026-12-26-coinbase-loses-86-million-more-than-last-quarters-operating-income-to-christmas-day-hack-onchain-data-457852",
+   "original_title": "Coinbase loses $86 million, more than last quarter’s operating income, to Christmas Day hack: onchain data",
+   "wp_id": 1006,
+   "wp_link": "https://cryptoagora.gr/chakarisma-stin-coinbase-apoleies-86-ekat-dolarion/",
+   "cover_v": 2,
+   "seo": true,
+   "focus_keyword": "χακάρισμα στην Coinbase",
+   "topic": "security"
   }
  ],
  "skipped": [
