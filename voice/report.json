@@ -1,0 +1,114 @@
+[
+ {
+  "id": "el0",
+  "score": 0.96,
+  "dur": 8.69,
+  "model": "gemini-3.8-flash-tts",
+  "text": "Θέλεις να ξέρεις πότε ένα πορτοφόλι στη Solana αγοράζει ή πουλάει; Φτιάξαμε το WalletBell, ένα δωρεάν bot στο Telegram που σου το λέει. Δες πώς δουλεύει.",
+  "heard": "Θέλεις να ξέρεις πότε ένα πορτοφόλι στη Solana αγοράζει ή πουλάει; Φτιάξαμε το Wallet Bell, ένα δωρεάν bot στο Telegram που στο λέει. Δες πώς δουλεύει."
+ },
+ {
+  "id": "el1",
+  "score": 1.0,
+  "dur": 4.61,
+  "model": "gemini-3.8-flash-tts",
+  "text": "Βήμα πρώτο. Μπες στη σελίδα του WalletBell και πάτα το κουμπί. Σε πάει στο Telegram.",
+  "heard": "Βήμα πρώτο. Μπες στη σελίδα του Wallet Bell και πάτα το κουμπί. Σε πάει στο Telegram."
+ },
+ {
+  "id": "el2",
+  "score": 0.92,
+  "dur": 5.02,
+  "model": "gemini-3.8-flash-tts",
+  "text": "Βήμα δεύτερο. Πάτα Start. Δεν θέλει εγγραφή, ούτε email, ούτε σύνδεση πορτοφολιού.",
+  "heard": "Βήμα δεύτερο, πάτα start. Δε θέλει εγγραφή, ούτε email, ούτε σύνδεση πορτοφολιού."
+ },
+ {
+  "id": "el3",
+  "score": 1.0,
+  "dur": 10.32,
+  "model": "gemini-3.8-flash-tts",
+  "text": "Βήμα τρίτο. Αντίγραψε τη διεύθυνση του πορτοφολιού που σε ενδιαφέρει. Επικόλλησέ την στη συνομιλία, γράψε δίπλα ένα όνομα και πάτα αποστολή. Αυτό ήταν, το παρακολουθείς.",
+  "heard": "Βήμα τρίτο. Αντίγραψε τη διεύθυνση του πορτοφολιού που σε ενδιαφέρει, επικόλλησέ την στη συνομιλία, γράψε δίπλα ένα όνομα και πάτα αποστολή. Αυτό ήταν. Το παρακολουθείς."
+ },
+ {
+  "id": "el4",
+  "score": 1.0,
+  "dur": 11.53,
+  "model": "gemini-3.8-flash-tts",
+  "text": "Βήμα τέταρτο. Όταν αυτό το πορτοφόλι κάνει μια πράξη, σου έρχεται μήνυμα. Βλέπεις τι αγόρασε, πόσα έδωσε και πόση κεφαλαιοποίηση έχει το νόμισμα. Με ένα κουμπί ανοίγεις το γράφημα.",
+  "heard": "Βήμα τέταρτο. Όταν αυτό το πορτοφόλι κάνει μια πράξη, σου έρχεται μήνυμα. Βλέπεις τι αγόρασε, πόσα έδωσε, και πόση κεφαλαιοποίηση έχει το νόμισμα. Με ένα κουμπί ανοίγεις το γράφημα."
+ },
+ {
+  "id": "el5",
+  "score": 0.88,
+  "dur": 9.03,
+  "model": "gemini-3.8-flash-tts",
+  "text": "Έχεις πολλά πορτοφόλια; Στείλε όλη τη λίστα μαζί. Τα πρώτα είκοσι πέντε είναι δωρεάν. Και αν σε κουράζουν οι μικρές πράξεις, τις κρύβεις με μία εντολή.",
+  "heard": "Έχεις πολλά πορτοφόλια; Στείλε όλη τη λίστα μαζί. Τα πρώτα 25 είναι δωρεάν. Κι αν σε κουράζουν οι μικρές πράξεις, τις κρύβεις με μία εντολή."
+ },
+ {
+  "id": "el6",
+  "score": 0.93,
+  "dur": 11.51,
+  "model": "gemini-3.8-flash-tts",
+  "text": "Το WalletBell διαβάζει μόνο δημόσια στοιχεία. Δεν θα σου ζητήσει ποτέ ιδιωτικό κλειδί. Οι ειδοποιήσεις είναι ενημέρωση, όχι επενδυτική συμβουλή. Ο σύνδεσμος είναι στην περιγραφή. Δοκίμασέ το.",
+  "heard": "Το Wallet Bell διαβάζει μόνο δημόσια στοιχεία. Δε θα σου ζητήσει ποτέ ιδιωτικό κλειδί. Ειδοποιήσεις είναι ενημέρωση, όχι επενδυτική συμβουλή. Ο σύνδεσμος είναι στην περιγραφή. Δοκίμασέ το."
+ },
+ {
+  "id": "en0",
+  "score": 1.0,
+  "dur": 8.36,
+  "model": "gemini-3.8-flash-tts",
+  "text": "Want to know when a Solana wallet buys or sells? We built WalletBell, a free Telegram bot that tells you. Here is how it works.",
+  "heard": "Want to know when a Solana wallet buys or sells? We built Wallet Bell, a free Telegram bot that tells you. Here is how it works."
+ },
+ {
+  "id": "en1",
+  "score": 1.0,
+  "dur": 5.44,
+  "model": "gemini-3.8-flash-tts",
+  "text": "Step one. Open the WalletBell page and tap the button. It takes you to Telegram.",
+  "heard": "Step one, open the wallet bell page and tap the button. It takes you to Telegram."
+ },
+ {
+  "id": "en2",
+  "score": 1.0,
+  "dur": 5.19,
+  "model": "gemini-3.8-flash-tts",
+  "text": "Step two. Press Start. No sign up, no email, no wallet connection.",
+  "heard": "Step two. Press start. No sign-up, no email, no wallet connection."
+ },
+ {
+  "id": "en3",
+  "score": 1.0,
+  "dur": 8.64,
+  "model": "gemini-3.8-flash-tts",
+  "text": "Step three. Copy the address of the wallet you want to follow. Paste it in the chat, add a name next to it, and send. That's it, you are following it.",
+  "heard": "Step three, copy the address of the wallet you want to follow, paste it in the chat, add a name next to it and send. That's it, you are following it."
+ },
+ {
+  "id": "en4",
+  "score": 1.0,
+  "dur": 8.13,
+  "model": "gemini-3.8-flash-tts",
+  "text": "Step four. When that wallet makes a trade, you get a message. You see what it bought, how much it paid, and the market cap of the coin. One button opens the chart.",
+  "heard": "Step four. When that wallet makes a trade, you get a message. You see what it bought, how much it paid, and the market cap of the coin. One button opens the chart,"
+ },
+ {
+  "id": "en5",
+  "score": 0.93,
+  "dur": 7.85,
+  "model": "gemini-3.8-flash-tts",
+  "text": "Got a lot of wallets? Send the whole list at once. The first twenty five are free. And if small trades bother you, hide them with one command.",
+  "heard": "Got a lot of wallets? Send the whole list at once. The first 25 are free, and if small trades bother you, hide them with one command."
+ },
+ {
+  "id": "en6",
+  "score": 1.0,
+  "dur": 8.98,
+  "model": "gemini-3.8-flash-tts",
+  "text": "WalletBell reads only public data. It will never ask for your private key. Alerts are information, not financial advice. The link is below. Try it.",
+  "heard": "Wallet Bell reads only public data. It will never ask for your private key. Alerts are information, not financial advice. The link is below. Try it."
+ }
+]
