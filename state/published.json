@@ -719,6 +719,17 @@
    "seo": true,
    "focus_keyword": "φορολογία crypto",
    "topic": "regulation"
+  },
+  {
+   "date": "2026-12-27T04:58+00:00",
+   "source_url": "https://www.theblock.co/news/regulation/2026-12-26-north-korean-hackers-breached-two-binance-executives-computers-before-separate-group-stole-6-3-billion-wsj-457856",
+   "original_title": "North Korean hackers breached two Binance executives’ computers before separate group stole $6.3 billion: WSJ",
+   "wp_id": 1002,
+   "wp_link": "https://cryptoagora.gr/chakarisma-stelechon-binance-nees-apokalypseis-tis-wsj/",
+   "cover_v": 2,
+   "seo": true,
+   "focus_keyword": "χακάρισμα στελεχών Binance",
+   "topic": "security"
   }
  ],
  "skipped": [
