@@ -284,6 +284,28 @@
         "https://youtu.be/FIZ1qmfEnTk"
       ],
       "telegram": true
+    },
+    {
+      "date": "2026-12-28",
+      "title": "Χακάρισμα 86 εκατομμυρίων στην Coinbase και αποκαλύψεις για τη Binance",
+      "description": "Δευτέρα 28 Δεκεμβρίου. Στο σημερινό επεισόδιο εξετάζουμε την επίθεση ανήμερα τα Χριστούγεννα στην Coinbase με απώλειες 86 εκατομμυρίων δολαρίων, τις αποκαλύψεις για παραβιάσεις υπολογιστών στελεχών στη Binance, αλλά και τη μεγάλη απόκλιση τιμής στην εξαργύρωση του νέου stablecoin USAT της Tether. Τα πλήρη άρθρα στο cryptoagora.gr. Δεν αποτελεί επενδυτική συμβουλή.",
+      "audio_url": "https://cryptoagora.gr/wp-content/uploads/2026/12/kristi-podcast-2026-12-28.mp3",
+      "bytes": 2373514,
+      "duration": 297,
+      "guid": "kristi-2026-12-28",
+      "host": "champos",
+      "pub_date": "Mon, 28 Dec 2026 04:54:04 +0000",
+      "memory": [
+        "Η Coinbase έχασε ογδόντα έξι εκατομμύρια δολάρια από εταιρικά διαθέσιμα λόγω τεχνικού σφάλματος επεξεργασίας καταθέσεων ανήμερα τα Χριστούγεννα.",
+        "Ρεπορτάζ της Wall Street Journal αποκάλυψε παραβιάσεις υπολογιστών στελεχών της Binance από Βορειοκορεάτες χάκερ με χρήση τεχνητής νοημοσύνης.",
+        "Η εξαργύρωση του stablecoin USAT της Tether παρουσιάζει απόκλιση άνω των τριάντα χιλιάδων δολαρίων ανάμεσα σε pools του DeFi και στην τράπεζα Anchorage."
+      ],
+      "youtube": [
+        "https://youtu.be/6VP1R2uOpuM",
+        "https://youtu.be/p6g-G4B2SaE",
+        "https://youtu.be/NJbswhbAjuQ"
+      ],
+      "telegram": true
     }
   ],
   "cover_url": "https://cryptoagora.gr/wp-content/uploads/2026/12/champos-podcast-cover.jpg"
