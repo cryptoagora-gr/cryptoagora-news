@@ -785,6 +785,17 @@
    "seo": true,
    "focus_keyword": "GOPAX",
    "topic": "security"
+  },
+  {
+   "date": "2026-12-29T05:58+00:00",
+   "source_url": "https://cointelegraph.com/news/coinbase-hacker-probed-crypto-exchanges-for-19-months-before-attack?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+   "original_title": "Coinbase hacker probed crypto exchanges for 19 months before attack",
+   "wp_id": 1028,
+   "wp_link": "https://cryptoagora.gr/epithesi-stin-coinbase-proetoimasia-19-minon/",
+   "cover_v": 2,
+   "seo": true,
+   "focus_keyword": "επίθεση στην Coinbase",
+   "topic": "security"
   }
  ],
  "skipped": [
