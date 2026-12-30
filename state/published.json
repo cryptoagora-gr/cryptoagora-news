@@ -818,6 +818,17 @@
    "seo": true,
    "focus_keyword": "Ripple National Trust Bank",
    "topic": "regulation"
+  },
+  {
+   "date": "2026-12-30T05:05+00:00",
+   "source_url": "https://cointelegraph.com/news/coinbase-confirms-875m-loss-from-christmas-day-exploit?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+   "original_title": "Coinbase confirms $87.5M loss from Christmas Day exploit",
+   "wp_id": 1039,
+   "wp_link": "https://cryptoagora.gr/coinbase-apoleies-87-5-ekat-apo-keno-asfaleias/",
+   "cover_v": 2,
+   "seo": true,
+   "focus_keyword": "Coinbase απώλειες 87,5 εκατ.",
+   "topic": "security"
   }
  ],
  "skipped": [
