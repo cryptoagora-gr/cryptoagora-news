@@ -328,6 +328,28 @@
         "https://youtu.be/OFM-1vQ1AuM"
       ],
       "telegram": true
+    },
+    {
+      "date": "2026-12-30",
+      "title": "Η Ripple Bank στις ΗΠΑ και η προετοιμασία της επίθεσης στην Coinbase",
+      "description": "Τετάρτη 30 Δεκεμβρίου. Στο σημερινό επεισόδιο εξετάζουμε την είσοδο της Ripple National Trust Bank στο μητρώο της αμερικανικής ρυθμιστικής αρχής OCC και τα δεδομένα για τη διαχείριση του RLUSD. Επίσης, αναλύουμε την έρευνα για την πολύμηνη προετοιμασία της επίθεσης στην Coinbase και τις νέες ρυθμίσεις της Νότιας Κορέας για το blockchain στις τράπεζες. Τα πλήρη άρθρα στο cryptoagora.gr. Δεν αποτελεί επενδυτική συμβουλή.",
+      "audio_url": "https://cryptoagora.gr/wp-content/uploads/2026/12/kristi-podcast-2026-12-30.mp3",
+      "bytes": 3006506,
+      "duration": 376,
+      "guid": "kristi-2026-12-30",
+      "host": "champos",
+      "pub_date": "Wed, 30 Dec 2026 04:44:14 +0000",
+      "memory": [
+        "Η Ripple National Trust Bank καταχωρίστηκε ως ενεργή στο μητρώο της OCC των ΗΠΑ χωρίς όμως απευθείας πρόσβαση σε λογαριασμό master account της Federal Reserve.",
+        "Έρευνα της BitOK έδειξε ότι η επίθεση στην Coinbase προετοιμαζόταν επί δεκαεννέα μήνες με ανακύκλωση τετρακοσίων εννέα χιλιάδων δολαρίων και συνολική ζημιά ογδόντα επτά κόμμα έξι εκατομμύρια δολάρια.",
+        "Η Νότια Κορέα χαλαρώνει την απομόνωση τραπεζικών δικτύων από τον Ιανουάριο του 2027 για δοκιμές blockchain μέσω sandbox, εξαιρώντας τα stablecoins και απαγορεύοντας προσωπικά δεδομένα onchain."
+      ],
+      "youtube": [
+        "https://youtu.be/Xr_A88_XGPA",
+        "https://youtu.be/8awG8pj-ayI",
+        "https://youtu.be/C9qQrHsq3Eg"
+      ],
+      "telegram": true
     }
   ],
   "cover_url": "https://cryptoagora.gr/wp-content/uploads/2026/12/champos-podcast-cover.jpg"
