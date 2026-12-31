@@ -350,6 +350,28 @@
         "https://youtu.be/C9qQrHsq3Eg"
       ],
       "telegram": true
+    },
+    {
+      "date": "2026-12-31",
+      "title": "Δικαστικό μπλόκο σε παράγωγα μετοχών στις ΗΠΑ και φορολογικοί έλεγχοι στην Ευρώπη",
+      "description": "Πέμπτη 31 Δεκεμβρίου. Στο σημερινό επεισόδιο αναλύουμε το προσωρινό πάγωμα των perpetuals μετοχών στις Ηνωμένες Πολιτείες και τις νέες απαιτήσεις της ευρωπαϊκής οδηγίας DAC8 για τα φορολογικά στοιχεία των χρηστών. Επίσης εξετάζουμε την τεχνική ανάλυση της Coinbase για την πρόσφατη επίθεση στο δίκτυο Solana. Τα πλήρη άρθρα στο cryptoagora.gr. Δεν αποτελεί επενδυτική συμβουλή.",
+      "audio_url": "https://cryptoagora.gr/wp-content/uploads/2026/12/kristi-podcast-2026-12-31.mp3",
+      "bytes": 2573751,
+      "duration": 322,
+      "guid": "kristi-2026-12-31",
+      "host": "fotis",
+      "pub_date": "Thu, 31 Dec 2026 04:42:49 +0000",
+      "memory": [
+        "Ομοσπονδιακό δικαστήριο στις ΗΠΑ πάγωσε προσωρινά τις άδειες της CFTC για perpetuals μετοχών σε Bitnomial, Kalshi και Coinbase Derivatives, εξαιρώντας το Bitcoin.",
+        "Η ευρωπαϊκή οδηγία DAC8 επιβάλλει προθεσμίες συλλογής φορολογικών στοιχείων και ΑΦΜ σε παλιούς χρήστες crypto ανταλλακτηρίων με κίνδυνο περιορισμού συναλλαγών.",
+        "Η Coinbase επιβεβαίωσε απώλεια ογδόντα επτά κόμμα πέντε εκατομμυρίων δολαρίων από εικονικές καταθέσεις στο Solana, αποτρέποντας άλλα δεκαέξι κόμμα δύο εκατομμύρια."
+      ],
+      "youtube": [
+        "https://youtu.be/TuL-4Jdumew",
+        "https://youtu.be/gmdJ471EPxo",
+        "https://youtu.be/8ovyUlcn43U"
+      ],
+      "telegram": true
     }
   ],
   "cover_url": "https://cryptoagora.gr/wp-content/uploads/2026/12/champos-podcast-cover.jpg"
