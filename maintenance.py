@@ -56,7 +56,7 @@ def alert(text):
 
 
 # ---------------- cleanup ----------------
-DELETE_ANY_AGE = re.compile(r"^kristi-(video|short-\d+)-preview(-\d+)?\.mp4$")   # old test previews
+DELETE_ANY_AGE = re.compile(r"^kristi-(video|video-tall|short-\d+)-preview(-\d+)?\.mp4$")   # old test previews
 DELETE_AFTER_DAYS = re.compile(r"^champos-\d{4}-\d{2}-\d{2}-.+\.mp4$")            # videos sent to Make
 
 

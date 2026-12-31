@@ -141,6 +141,58 @@ def slide_tall(path, headline, photo):
     img.save(path)
 
 
+def slide_tall_main(path, headline, label, date_words, photo):
+    """Vertical slide of the full episode for Instagram and Facebook.
+    Everything that matters sits between y=240 and y=1680, the part the Instagram profile grid shows."""
+    W, H = 1080, 1920
+    img = background(W, H)
+    d = ImageDraw.Draw(img)
+
+    def center(y, text, f, fill):
+        d.text(((W - f.getlength(text)) / 2, y), text, font=f, fill=fill)
+
+    ps = photo.width
+    px, py = (W - ps) // 2, 260
+    d.ellipse([px - 10, py - 10, px + ps + 10, py + ps + 10], fill=GOLD)
+    img.paste(photo, (px, py), photo)
+    center(705, NAME, font(60), WHITE)
+    center(782, "Τα νέα του crypto", font(36), GOLD)
+    center(834, date_words, font(30, False), GREY)
+    if label:
+        lf = font(34)
+        lw = lf.getlength(label)
+        x = (W - lw - 56) / 2
+        d.rounded_rectangle([x, 900, x + lw + 56, 964], radius=32, fill=GOLD)
+        d.text((x + 28, 911), label, font=lf, fill=NAVY)
+    y = 1000
+    if "|" in headline:  # market slide
+        *rows, caption = headline.split("\n")
+        size = 48
+        cells = [r.split("|") for r in rows]
+        while size > 30 and (max(font(size).getlength(c[0]) for c in cells) + max(font(size).getlength(c[1]) for c in cells)
+                             + max(font(size - 8).getlength(c[2]) for c in cells) + 70) > 940:
+            size -= 2
+        move_w = max(font(size - 8).getlength(c[2]) for c in cells)
+        for name, price, move in cells:
+            d.text((70, y), name, font=font(size), fill=WHITE)
+            d.text((1010 - move_w - 30 - font(size).getlength(price), y), price, font=font(size), fill=WHITE)
+            d.text((1010 - font(size - 8).getlength(move), y + 6), move, font=font(size - 8),
+                   fill={"+": "#4CC38A", "-": "#F2726F"}.get(move[0], GREY))
+            y += 78
+        cf, clines = fit_text(caption, 940, 1, 28, 20)
+        for ln in clines:
+            center(y + 4, ln, cf, GREY)
+            y += 34
+    else:
+        f, lines = fit_text(headline, 940, 4, 68, 42)
+        for ln in lines:
+            center(y, ln, f, WHITE)
+            y += int(f.size * 1.2)
+    center(1690, "Δημιουργήθηκε με AI · Δεν αποτελεί επενδυτική συμβουλή", font(26, False), GREY)
+    center(1790, "Όλα τα νέα στο cryptoagora.gr", font(36), GOLD)
+    img.save(path)
+
+
 # ---------------- subtitles ----------------
 def ass_time(t):
     h, rem = divmod(max(t, 0), 3600)
@@ -226,9 +278,10 @@ def render(slides, audio, ass, out, size, wave_box, extra_audio_args=()):
     os.remove(base)
 
 
-def make_main(segments, mp3, title, date_words):
+def make_main(segments, mp3, title, date_words, tall=False):
+    """The full episode: 16:9 for YouTube, or 9:16 (tall) for Instagram and Facebook."""
     os.makedirs(WORK, exist_ok=True)
-    photo = round_photo(520)
+    photo = round_photo(420 if tall else 520)
     slides, items, n = [], [], 0
     for i, s in enumerate(segments):
         if i == 0:
@@ -240,10 +293,15 @@ def make_main(segments, mp3, title, date_words):
         else:
             n += 1
             head, label = s.get("headline") or title, f"ΘΕΜΑ {n}"
-        p = f"{WORK}/w{i:02d}.png"
-        slide_wide(p, head, label, date_words, photo)
+        p = f"{WORK}/{'t' if tall else 'w'}{i:02d}.png"
+        (slide_tall_main if tall else slide_wide)(p, head, label, date_words, photo)
         slides.append((p, s["slot"]))
         items.append((s["text"], s["start"], s["dur"]))
+    if tall:
+        write_ass(f"{WORK}/main-tall.ass", items, 1080, 1920, 60, 400, 28)
+        out = f"{WORK}/kristi-video-tall.mp4"
+        render(slides, mp3, f"{WORK}/main-tall.ass", out, (1080, 1920), (290, 1560, 500, 110))
+        return out
     write_ass(f"{WORK}/main.ass", items, 1920, 1080, 46, 112, 60)
     out = f"{WORK}/kristi-video.mp4"
     render(slides, mp3, f"{WORK}/main.ass", out, (1920, 1080), (1290, 720, 460, 100))
@@ -359,6 +417,16 @@ def publish_all(segments, mp3, title, desc, date_words, arts, preview_upload=Non
     if not only_short:
         main = make_main(segments, mp3, title, date_words)
         log(f"[video] main {duration(main) / 60:.1f} min, {os.path.getsize(main) / 1e6:.1f} MB in {time.time() - t0:.0f}s")
+    social_main = main
+    if main and (preview_upload or (SOCIAL_HOOK and social_upload)):
+        t1 = time.time()
+        try:  # Instagram crops the 16:9 video, so it gets a vertical one; if this fails, send the 16:9 as before
+            social_main = make_main(segments, mp3, title, date_words, tall=True)
+            log(f"[video] vertical main {duration(social_main) / 60:.1f} min, "
+                f"{os.path.getsize(social_main) / 1e6:.1f} MB in {time.time() - t1:.0f}s")
+        except Exception as e:
+            social_main = main
+            log(f"[video] vertical main failed, using 16:9: {e}")
     shorts = []
     stories = [s for s in segments[1:-1] if s.get("headline") and not s.get("market") and 12 <= s["dur"] <= 175]
     stories.sort(key=lambda s: s["dur"] > 90)  # short ones first, otherwise in order of importance
@@ -391,7 +459,7 @@ def publish_all(segments, mp3, title, desc, date_words, arts, preview_upload=Non
     if SOCIAL_HOOK and social_upload:
         tail = ("\n\nΌλα τα άρθρα με τις πηγές στο cryptoagora.gr\n"
                 "Δημιουργήθηκε με AI. Δεν αποτελεί επενδυτική συμβουλή.\n#crypto #bitcoin #κρυπτονομίσματα #ειδήσεις")
-        jobs = [("main", main, f"{title} | Τα νέα του crypto με τον {NAME_ACC}", f"{title}\n\n{desc}" + tail)] if main else []
+        jobs = [("main", social_main, f"{title} | Τα νέα του crypto με τον {NAME_ACC}", f"{title}\n\n{desc}" + tail)] if main else []
         jobs += [("short", sp, s["headline"], s["headline"] + f"\n\nΤα νέα της ημέρας με τον {NAME_ACC}." + tail)
                  for s, sp in shorts]
         for kind, p, t, cap in jobs:
@@ -402,7 +470,7 @@ def publish_all(segments, mp3, title, desc, date_words, arts, preview_upload=Non
     elif not SOCIAL_HOOK:
         log("[social] Facebook/Instagram not connected, skipping")
     if preview_upload:
-        for kind, p in ([("main", main)] if main else []) + [("short", sp) for _, sp in shorts]:
+        for kind, p in ([("main", main)] if main else []) + ([("main-tall", social_main)] if social_main != main else []) + [("short", sp) for _, sp in shorts]:
             try:
                 u = preview_upload(open(p, "rb").read(), os.path.basename(p).replace(".mp4", "-preview.mp4"),
                                    "video/mp4")
