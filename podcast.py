@@ -124,6 +124,10 @@ SCRIPT_PROMPT = """Είσαι ο {host}, ο AI δημοσιογράφος του
 9. Κλείσε με: "Τα πλήρη άρθρα με τις πηγές τους θα τα βρεις στο cryptoagora τελεία gr. Αν σου αρέσει,
    follow me για να μη χάνεις κανένα επεισόδιο. Θυμήσου ότι τίποτα από όσα άκουσες δεν αποτελεί επενδυτική συμβουλή. Τα λέμε αύριο."
 
+11. Τα "title" και "headline" ΔΙΑΒΑΖΟΝΤΑΙ στην οθόνη, δεν ακούγονται, άρα ο κανόνας 5 για τους αριθμούς δεν ισχύει εκεί.
+   Γράψε τους αριθμούς με ψηφία και σύντομα: "1,2 δισ. δολάρια", "86 εκατ. δολάρια", "12%". Ποτέ "ένα κόμμα δύο".
+   Στα "text" οι αριθμοί μένουν όπως λέει ο κανόνας 5. Παύλες δεν μπαίνουν πουθενά.
+
 Επίστρεψε ΜΟΝΟ JSON:
 {{
   "title": "τίτλος επεισοδίου έως 80 χαρακτήρες, με το κύριο θέμα της ημέρας",
@@ -213,6 +217,38 @@ def speakable(s):
     for pat, rep in SYMBOLS:
         s = re.sub(pat, rep, s)
     return re.sub(r"\s{2,}", " ", s).strip()
+
+
+NUM_WORDS = {w: str(n) for n, ws in enumerate([
+    "μηδέν", "ένα ένας ενός μία μια μίας μιας έναν", "δύο δυο", "τρία τρεις τριών", "τέσσερα τέσσερις τεσσάρων", "πέντε",
+    "έξι", "επτά εφτά", "οκτώ οχτώ", "εννέα εννιά", "δέκα", "έντεκα", "δώδεκα"]) for w in ws.split()}
+
+
+TENS = {w: n for n, ws in {20: "είκοσι", 30: "τριάντα", 40: "σαράντα", 50: "πενήντα", 60: "εξήντα", 70: "εβδομήντα",
+                           80: "ογδόντα", 90: "ενενήντα"}.items() for w in ws.split()}
+BIG = re.compile(r"(εκατό|εκατόν|\w+κόσι\w+|χίλι\w+|χιλιάδες)$", re.I)
+
+
+def screen_numbers(s):
+    """Headlines are read, not heard: 'ενός κόμμα δύο δισ.' becomes '1,2 δισ.'. Anything not fully understood stays as it is."""
+    w = s.split(" ")
+    num = lambda x: NUM_WORDS.get(x.lower(), x if x.isdigit() else None)
+    i = 1
+    while i < len(w) - 1:
+        m = re.fullmatch(r"(\w+)(\W*)", w[i + 1]) if w[i] == "κόμμα" else None
+        a, b = num(w[i - 1]), num(m.group(1)) if m else None
+        start = i - 1
+        if m and not a and w[start].lower() in TENS:
+            a = str(TENS[w[start].lower()])
+        elif a and start and w[start - 1].lower() in TENS and len(a) == 1 and a != "0":
+            start -= 1
+            a = str(TENS[w[start].lower()] + int(a))
+        after = re.sub(r"\W", "", w[i + 2]) if i + 2 < len(w) and m and not m.group(2) else ""
+        if a and b and not (start and BIG.match(w[start - 1])) and not num(after) and after.lower() not in TENS:
+            w[start:i + 2] = [f"{a},{b}{m.group(2)}"]
+            i = start
+        i += 1
+    return " ".join(w)
 
 
 # ---------------- TTS ----------------
@@ -550,7 +586,7 @@ def main():
     memory = [ne.clean(str(m)).strip()[:300] for m in (s.get("memory") or []) if str(m).strip()][:8]
     raw = s.get("paragraphs", [])
     items = [(x.get("headline", ""), x.get("text", "")) if isinstance(x, dict) else ("", x) for x in raw]
-    items = [(ne.clean(h).strip(), speakable(t)) for h, t in items if t and t.strip()]
+    items = [(screen_numbers(ne.clean(h).strip()), speakable(t)) for h, t in items if t and t.strip()]
     has_market = False
     try:
         items.insert(1, market.section(log))
@@ -564,7 +600,7 @@ def main():
     if words < 250:
         raise RuntimeError("script too short")
 
-    title = ne.clean(s.get("title", "")).strip() or f"Τα νέα του crypto, {date_words}"
+    title = screen_numbers(ne.clean(s.get("title", "")).strip()) or f"Τα νέα του crypto, {date_words}"
     vtitle = title  # the date is shown by every app, the first words of the title are kept for the topic
     desc = f"{date_words}. " + ne.clean(s.get("description", "")).strip() + " Τα πλήρη άρθρα στο cryptoagora.gr. Δεν αποτελεί επενδυτική συμβουλή."
 
