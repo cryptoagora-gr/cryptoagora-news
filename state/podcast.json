@@ -395,6 +395,28 @@
         "https://youtu.be/E3g1lw_B0Gs"
       ],
       "telegram": true
+    },
+    {
+      "date": "2027-01-02",
+      "title": "Νέοι κανόνες stablecoins στη Νέα Υόρκη και κρυφά κόστη στα ETF",
+      "description": "Σάββατο 2 Ιανουαρίου. Η Νέα Υόρκη επιτρέπει στα ανταλλακτήρια να αυτοπιστοποιούν payment stablecoins από τις 18 Ιανουαρίου. Παράλληλα, τα στοιχεία δείχνουν πώς οι προμήθειες στο XRP ETF μειώνουν τα υποκείμενα tokens, ενώ η Santiment εντοπίζει σοβαρές ανωμαλίες δραστηριότητας σε altcoins. Τα πλήρη άρθρα στο cryptoagora.gr. Δεν αποτελεί επενδυτική συμβουλή.",
+      "audio_url": "https://cryptoagora.gr/wp-content/uploads/2027/01/kristi-podcast-2027-01-02.mp3",
+      "bytes": 2562206,
+      "duration": 320,
+      "guid": "kristi-2027-01-02",
+      "host": "fotis",
+      "pub_date": "Sat, 02 Jan 2027 04:35:42 +0000",
+      "memory": [
+        "Η Νέα Υόρκη επιτρέπει από τις δεκαοκτώ Ιανουαρίου την αυτοπιστοποίηση επιλέξιμων payment stablecoins σε αδειοδοτημένα ανταλλακτήρια με γραπτή ειδοποίηση δέκα ημερών.",
+        "Οι αμοιβές διαχείρισης στο Grayscale XRP ETF αφαιρούνται απευθείας σε tokens μειώνοντας την κάλυψη ανά μετοχή από δεκαεννέα κόμμα τέσσερα σε δεκαεννέα κόμμα τρία XRP στο εννεάμηνο.",
+        "Η Santiment εντόπισε ύποπτες αποκλίσεις τιμής και δικτυακής δραστηριότητας σε Worldcoin και Arbitrum, καθώς και συντονισμένη προώθηση στο meme coin Binance Life."
+      ],
+      "youtube": [
+        "https://youtu.be/UHR6Rszsa5I",
+        "https://youtu.be/MIF5J_nKv2M",
+        "https://youtu.be/Y_B4oWC4c5c"
+      ],
+      "telegram": true
     }
   ],
   "cover_url": "https://cryptoagora.gr/wp-content/uploads/2026/12/champos-podcast-cover.jpg"
